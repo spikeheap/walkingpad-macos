@@ -5,6 +5,7 @@
 included:
   - WalkingPadKit/Sources
   - WalkingPadKit/Tests
+  - WalkingPadTracker
 
 # Formatting is handled by swift-format, so don't double-enforce line length here
 # beyond a generous hard ceiling.
