@@ -1,0 +1,40 @@
+name: WalkingPadTracker
+
+options:
+  bundleIdPrefix: com.slatehorse
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  WalkingPadKit:
+    path: WalkingPadKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Match the Swift 6 maximalist posture used by WalkingPadKit.
+    OTHER_SWIFT_FLAGS: "$(inherited) -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility"
+
+targets:
+  WalkingPadTracker:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: WalkingPadTracker
+    dependencies:
+      - package: WalkingPadKit
+        product: WalkingPadKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.slatehorse.WalkingPadTracker
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: WalkingPad Tracker
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "WalkingPad Tracker connects to your treadmill over Bluetooth to control it and record sessions."
+        CODE_SIGN_STYLE: Automatic
