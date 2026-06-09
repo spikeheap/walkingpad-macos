@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import WalkingPadKit
 
@@ -5,6 +6,8 @@ struct MenuBarContent: View {
     @ObservedObject var live: LiveViewModel
     let store: SessionStore
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("sitReminderEnabled") private var sitReminderEnabled = false
+    @AppStorage("walkReminderEnabled") private var walkReminderEnabled = false
 
     // Prefer the in-progress session totals so the display survives the belt
     // zeroing its live counters on stop; fall back to the raw belt status.
@@ -47,6 +50,8 @@ struct MenuBarContent: View {
                 Button("–") { live.nudgeSpeed(-0.5) }
                 Button("+") { live.nudgeSpeed(0.5) }
             }
+            Toggle("Remind me to walk", isOn: $sitReminderEnabled)
+            Toggle("Remind me to rest", isOn: $walkReminderEnabled)
             Divider()
             Button("Open dashboard…") {
                 openWindow(id: "main")

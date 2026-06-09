@@ -18,6 +18,11 @@ final class LiveViewModel: NSObject, ObservableObject {
     private var idleTickTask: Task<Void, Never>?
     private var explicitStopTask: Task<Void, Never>?
 
+    // Reminder state machine
+    private var sittingSince: Date?
+    private var walkingNotified = false
+    private var sittingNotified = false
+
     init(controller: WalkingPadController, store: SessionStore) {
         self.controller = controller
         self.store = store
@@ -44,6 +49,9 @@ final class LiveViewModel: NSObject, ObservableObject {
                 if let done = self.recorder.ingest(status, at: Date()) { self.record(done) }
                 let active = self.recorder.activeTotals
                 if self.pending != active { self.pending = active }
+                self.updateReminders(
+                    isMoving: status.isMoving,
+                    walkingDurationSec: self.recorder.activeTotals?.durationSec ?? 0)
             }
         }
     }
@@ -58,6 +66,40 @@ final class LiveViewModel: NSObject, ObservableObject {
                 if let done = self.recorder.ingest(last, at: Date()) { self.record(done) }
                 let active = self.recorder.activeTotals
                 if self.pending != active { self.pending = active }
+                self.updateReminders(isMoving: false, walkingDurationSec: 0)
+            }
+        }
+    }
+
+    private func updateReminders(isMoving: Bool, walkingDurationSec: Int) {
+        let defaults = UserDefaults.standard
+        if isMoving {
+            sittingSince = nil
+            sittingNotified = false
+            let mins = defaults.integer(forKey: "walkReminderMinutes")
+            let walkDue =
+                defaults.bool(forKey: "walkReminderEnabled")
+                && mins > 0 && walkingDurationSec >= mins * 60 && !walkingNotified
+            if walkDue {
+                NotificationService.notify(
+                    title: "Time for a break",
+                    body: "You've been walking for \(mins) minutes.")
+                walkingNotified = true
+            }
+        } else {
+            walkingNotified = false
+            if sittingSince == nil { sittingSince = Date() }
+            let mins = defaults.integer(forKey: "sitReminderMinutes")
+            if let since = sittingSince {
+                let sitDue =
+                    defaults.bool(forKey: "sitReminderEnabled") && mins > 0
+                    && Date().timeIntervalSince(since) >= Double(mins * 60) && !sittingNotified
+                if sitDue {
+                    NotificationService.notify(
+                        title: "Time to move",
+                        body: "You've been sitting for \(mins) minutes — start a walk?")
+                    sittingNotified = true
+                }
             }
         }
     }
