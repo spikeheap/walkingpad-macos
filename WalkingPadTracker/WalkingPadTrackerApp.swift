@@ -15,6 +15,8 @@ struct WalkingPadTrackerApp: App {
             "dailyGoalSteps": 8000,
             "maintenanceMaxHours": 30.0,
             "maintenanceMaxDays": 90,
+            "menuBarShowRing": true,
+            "menuBarShowSteps": false,
         ])
         let store = SessionStore()
         self.store = store
@@ -24,8 +26,10 @@ struct WalkingPadTrackerApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("WalkingPad", systemImage: "figure.walk") {
+        MenuBarExtra {
             MenuBarContent(live: live, store: store)
+        } label: {
+            MenuBarLabel(live: live, store: store)
         }
         .menuBarExtraStyle(.window)
         .onChange(of: live.isConnected) { _, connected in

@@ -8,6 +8,8 @@ struct SettingsView: View {
     @AppStorage("launchAtLogin") private var launchAtLogin = false
     @AppStorage("maintenanceMaxHours") private var maxHours = 30.0
     @AppStorage("maintenanceMaxDays") private var maxDays = 90
+    @AppStorage("menuBarShowRing") private var menuBarShowRing = true
+    @AppStorage("menuBarShowSteps") private var menuBarShowSteps = false
 
     private var maintenance: MaintenanceStatus { MaintenanceTracker.status(store: store) }
 
@@ -17,6 +19,10 @@ struct SettingsView: View {
                 Stepper(
                     "Daily goal: \(goalSteps) steps", value: $goalSteps,
                     in: 1000...30000, step: 500)
+            }
+            Section("Menu bar") {
+                Toggle("Show goal progress ring", isOn: $menuBarShowRing)
+                Toggle("Show today's step count", isOn: $menuBarShowSteps)
             }
             Section("Notifications") {
                 Toggle("Enable notifications", isOn: $notificationsEnabled)
