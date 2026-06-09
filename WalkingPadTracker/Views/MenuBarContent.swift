@@ -60,12 +60,14 @@ struct MenuBarContent: View {
     }
 
     private var subtitle: String {
-        String(
-            format: "%.2f km · %@ · %.1f km/h",
-            displayDistanceKm, timeString(displayDurationSec), live.latest?.speedKmh ?? 0)
+        let distance = displayDistanceKm.formatted(.number.precision(.fractionLength(2)))
+        let speed = (live.latest?.speedKmh ?? 0).formatted(.number.precision(.fractionLength(1)))
+        return "\(distance) km · \(timeString(displayDurationSec)) · \(speed) km/h"
     }
 
     private func timeString(_ seconds: Int) -> String {
-        String(format: "%d:%02d", seconds / 60, seconds % 60)
+        let minutes = seconds / 60
+        let secs = seconds % 60
+        return secs < 10 ? "\(minutes):0\(secs)" : "\(minutes):\(secs)"
     }
 }

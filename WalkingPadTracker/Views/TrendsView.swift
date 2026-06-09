@@ -3,15 +3,18 @@ import SwiftUI
 import WalkingPadKit
 
 struct TrendsView: View {
-    @StateObject private var viewModel: TrendsViewModel
+    let store: SessionStore
+    @State private var period: Period = .day
 
-    init(store: SessionStore) {
-        _viewModel = StateObject(wrappedValue: TrendsViewModel(store: store))
+    private var buckets: [PeriodTotals] {
+        let all = store.totals(by: period)
+        let limit = period == .day ? 30 : 12  // keep the most recent window readable
+        return Array(all.suffix(limit))
     }
 
     var body: some View {
         VStack {
-            Picker("Period", selection: $viewModel.period) {
+            Picker("Period", selection: $period) {
                 Text("Day").tag(Period.day)
                 Text("Week").tag(Period.week)
                 Text("Month").tag(Period.month)
@@ -19,7 +22,7 @@ struct TrendsView: View {
             .pickerStyle(.segmented)
             .frame(width: 280)
 
-            Chart(viewModel.buckets()) { bucket in
+            Chart(buckets) { bucket in
                 BarMark(
                     x: .value("Period", bucket.bucketStart, unit: chartUnit),
                     y: .value("Steps", bucket.steps))
@@ -30,7 +33,7 @@ struct TrendsView: View {
     }
 
     private var chartUnit: Calendar.Component {
-        switch viewModel.period {
+        switch period {
         case .day: return .day
         case .week: return .weekOfYear
         case .month: return .month
