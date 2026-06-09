@@ -30,8 +30,7 @@ struct WalkingPadTrackerApp: App {
         _live = StateObject(wrappedValue: vm)
         NotificationService.requestAuthorization()
 
-        KeyboardShortcuts.onKeyUp(for: .startWalking) { vm.start() }
-        KeyboardShortcuts.onKeyUp(for: .stopWalking) { vm.stop() }
+        KeyboardShortcuts.onKeyUp(for: .toggleWalking) { vm.toggle() }
         KeyboardShortcuts.onKeyUp(for: .showDashboard) { [coordinator] in
             coordinator.requestOpenDashboard()
         }

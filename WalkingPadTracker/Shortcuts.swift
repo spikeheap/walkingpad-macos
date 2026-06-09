@@ -1,7 +1,6 @@
 import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
-    static let startWalking = Self("startWalking")
-    static let stopWalking = Self("stopWalking")
+    static let toggleWalking = Self("toggleWalking")
     static let showDashboard = Self("showDashboard")
 }

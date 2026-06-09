@@ -135,6 +135,11 @@ final class LiveViewModel: NSObject, ObservableObject {
         }
     }
 
+    /// Start if the belt is stopped, stop if it's running (single toggle shortcut).
+    func toggle() {
+        if latest?.isMoving == true { stop() } else { start() }
+    }
+
     func start() {
         // The belt won't start straight from standby — switch to manual mode first,
         // then start a moment later so it has time to wake.

@@ -21,8 +21,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Keyboard shortcuts") {
-                KeyboardShortcuts.Recorder("Start walking", name: .startWalking)
-                KeyboardShortcuts.Recorder("Stop walking", name: .stopWalking)
+                KeyboardShortcuts.Recorder("Start / stop walking", name: .toggleWalking)
                 KeyboardShortcuts.Recorder("Show dashboard", name: .showDashboard)
             }
             Section("Goal") {
