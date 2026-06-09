@@ -26,6 +26,25 @@ public struct RecordedSession: Sendable, Equatable {
     }
 }
 
+/// A snapshot of the in-progress session's running totals (for live display).
+public struct ActiveTotals: Sendable, Equatable {
+    public let start: Date
+    public let steps: Int
+    public let distanceKm: Double
+    public let durationSec: Int
+    public let maxSpeedKmh: Double
+
+    public init(
+        start: Date, steps: Int, distanceKm: Double, durationSec: Int, maxSpeedKmh: Double
+    ) {
+        self.start = start
+        self.steps = steps
+        self.distanceKm = distanceKm
+        self.durationSec = durationSec
+        self.maxSpeedKmh = maxSpeedKmh
+    }
+}
+
 /// Pure state machine. Feed it status snapshots with timestamps; it returns a
 /// finished session exactly once, when the belt has been idle for `idleTimeout`.
 public struct SessionRecorder {
@@ -71,6 +90,28 @@ public struct SessionRecorder {
         guard now.timeIntervalSince(idleStart) >= idleTimeout else { return nil }
 
         active = nil
+        return Self.finalize(a)
+    }
+
+    /// The in-progress session's running totals, or nil when no session is active.
+    /// Survives the belt zeroing its live counters on stop (totals are max-tracked).
+    public var activeTotals: ActiveTotals? {
+        guard let a = active else { return nil }
+        return ActiveTotals(
+            start: a.start, steps: a.steps, distanceKm: a.distanceKm,
+            durationSec: max(0, Int(a.lastMoving.timeIntervalSince(a.start))),
+            maxSpeedKmh: a.maxSpeedKmh)
+    }
+
+    /// Finalise the active session immediately (e.g. on explicit stop or app quit),
+    /// bypassing the idle timeout. Returns nil when no session is active.
+    public mutating func flush() -> RecordedSession? {
+        guard let a = active else { return nil }
+        active = nil
+        return Self.finalize(a)
+    }
+
+    private static func finalize(_ a: Active) -> RecordedSession {
         let duration = max(1, Int(a.lastMoving.timeIntervalSince(a.start)))
         let avg = a.distanceKm / (Double(duration) / 3600.0)
         return RecordedSession(

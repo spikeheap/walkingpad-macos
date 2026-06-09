@@ -98,4 +98,41 @@ final class SessionRecorderTests: XCTestCase {
         let lastRecord = status(speed: 0, steps: 0, km: 0, elapsed: 0)
         XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, recent: nil, now: at(700)))
     }
+
+    func testActiveTotalsReflectsRunningSession() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        _ = recorder.ingest(status(speed: 3, steps: 100, km: 0.1, elapsed: 60), at: at(0))
+        _ = recorder.ingest(status(speed: 3, steps: 500, km: 0.4, elapsed: 300), at: at(240))
+        let totals = recorder.activeTotals
+        XCTAssertEqual(totals?.steps, 500)
+        XCTAssertEqual(totals?.distanceKm ?? 0, 0.4, accuracy: 0.001)
+        XCTAssertEqual(totals?.durationSec, 240)
+    }
+
+    func testActiveTotalsNilWhenNoSession() {
+        let recorder = SessionRecorder(idleTimeout: 30)
+        XCTAssertNil(recorder.activeTotals)
+    }
+
+    func testActiveTotalsSurvivesBeltZeroingOnStop() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        _ = recorder.ingest(status(speed: 3, steps: 500, km: 0.4, elapsed: 300), at: at(0))
+        // belt zeroes its live counters on stop
+        _ = recorder.ingest(status(speed: 0, steps: 0, km: 0, elapsed: 0), at: at(10))
+        XCTAssertEqual(recorder.activeTotals?.steps, 500)  // peak retained
+    }
+
+    func testFlushFinalizesActiveImmediately() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        _ = recorder.ingest(status(speed: 3, steps: 500, km: 0.4, elapsed: 300), at: at(0))
+        _ = recorder.ingest(status(speed: 0, steps: 500, km: 0.4, elapsed: 300), at: at(5))
+        let done = recorder.flush()
+        XCTAssertEqual(done?.steps, 500)
+        XCTAssertNil(recorder.activeTotals)  // cleared
+    }
+
+    func testFlushReturnsNilWhenNoActive() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        XCTAssertNil(recorder.flush())
+    }
 }
