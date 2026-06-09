@@ -38,3 +38,4 @@ targets:
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "WalkingPad Tracker connects to your treadmill over Bluetooth to control it and record sessions."
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "43YK98FLNF"
