@@ -19,6 +19,7 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
     private var lastRecordContinuation: CheckedContinuation<BeltStatus?, Never>?
+    private var pollTask: Task<Void, Never>?
 
     override init() {
         (statuses, statusContinuation) = AsyncStream<BeltStatus>.makeStream()
@@ -53,6 +54,24 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
         lastRecordContinuation?.resume(returning: status)
         lastRecordContinuation = nil
     }
+
+    // The belt never pushes status unsolicited — poll it ~every 750 ms (like the
+    // official app) so steps, speed and time stay live.
+    private func startPolling() {
+        pollTask?.cancel()
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                self.requestStatus()
+                try? await Task.sleep(for: .milliseconds(750))
+            }
+        }
+    }
+
+    private func stopPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
 }
 
 extension WalkingPadController: @preconcurrency CBCentralManagerDelegate {
@@ -86,6 +105,7 @@ extension WalkingPadController: @preconcurrency CBCentralManagerDelegate {
     ) {
         isConnected = false
         writeChar = nil
+        stopPolling()
         // Auto-reconnect with a short backoff.
         Task {
             try? await Task.sleep(for: .seconds(3))
@@ -109,7 +129,7 @@ extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
                 peripheral.setNotifyValue(true, for: characteristic)
             }
         }
-        requestStatus()
+        startPolling()
     }
 
     func peripheral(

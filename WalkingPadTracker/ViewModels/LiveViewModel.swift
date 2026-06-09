@@ -69,6 +69,8 @@ final class LiveViewModel: ObservableObject {
     func stop() { controller.stop() }
     func nudgeSpeed(_ delta: Double) {
         let base = latest?.speedKmh ?? 1.0
-        controller.setSpeed(kmh: base + delta)
+        // Snap to the nearest 0.5 km/h so the +/- buttons step predictably.
+        let target = ((base + delta) / 0.5).rounded() * 0.5
+        controller.setSpeed(kmh: target)
     }
 }
