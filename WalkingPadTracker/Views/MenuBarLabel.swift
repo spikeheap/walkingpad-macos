@@ -8,7 +8,9 @@ import WalkingPadKit
 ///
 /// MenuBarExtra reliably renders an `Image` label but arbitrary SwiftUI views can
 /// silently fail to appear, so the custom content is rasterised into a template
-/// image (which the menu bar tints for light/dark automatically).
+/// image. The rasterisation runs in a change-driven `.task` — NOT in `body` —
+/// because calling `ImageRenderer` during the render pass can deadlock the main
+/// thread against the render server.
 struct MenuBarLabel: View {
     @ObservedObject var live: LiveViewModel
     let store: SessionStore
@@ -18,8 +20,11 @@ struct MenuBarLabel: View {
     @AppStorage("dailyGoalSteps") private var goalSteps = 8000
     @Environment(\.openWindow) private var openWindow
 
+    @State private var image = MenuBarLabel.fallbackImage
+
     var body: some View {
-        Image(nsImage: rendered)
+        Image(nsImage: image)
+            .task(id: renderKey) { image = renderedImage() }
             .onChange(of: coordinator.openDashboardSignal) { _, _ in
                 openWindow(id: "main")
                 NSApplication.shared.activate(ignoringOtherApps: true)
@@ -40,20 +45,29 @@ struct MenuBarLabel: View {
     }
     private var progress: Double { min(1, Double(todaySteps) / Double(max(goalSteps, 1))) }
 
-    private var rendered: NSImage {
+    /// Re-rasterise only when something visible changes — the ring to ~1% of goal,
+    /// the count to the step — rather than on every status poll.
+    private var renderKey: String {
+        let stepsKey = showSteps ? todaySteps : 0
+        let progressKey = showRing ? Int(progress * 100) : 0
+        return "\(showRing)-\(showSteps)-\(stepsKey)-\(progressKey)"
+    }
+
+    private func renderedImage() -> NSImage {
         let renderer = ImageRenderer(content: content)
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         renderer.scale = scale
-        guard let cgImage = renderer.cgImage else {
-            return NSImage(systemSymbolName: "figure.walk", accessibilityDescription: "WalkingPad")
-                ?? NSImage()
-        }
+        guard let cgImage = renderer.cgImage else { return Self.fallbackImage }
         let size = NSSize(
             width: CGFloat(cgImage.width) / scale, height: CGFloat(cgImage.height) / scale)
         let image = NSImage(cgImage: cgImage, size: size)
         image.isTemplate = true  // let the menu bar tint it for light/dark
         return image
     }
+
+    private static let fallbackImage: NSImage =
+        NSImage(systemSymbolName: "figure.walk", accessibilityDescription: "WalkingPad")
+        ?? NSImage()
 
     // Black with varying opacity so the template tint preserves the faint track vs
     // the solid progress arc.
