@@ -150,11 +150,19 @@ extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
         guard characteristic.uuid == Self.notifyUUID, let data = characteristic.value else {
             return
         }
-        guard let status = StatusDecoder.decode([UInt8](data)) else { return }
+        let raw = [UInt8](data)
+        // The stored last-run record is a distinct frame (0xF8 0xA7); resolve the
+        // backfill request with it and don't feed it into the live pipeline.
+        if lastRecordContinuation != nil, let record = StatusDecoder.decodeLastRecord(raw) {
+            lastStatusAt = Date()
+            isConnected = true
+            resolveLastRecord(record)
+            return
+        }
+        guard let status = StatusDecoder.decode(raw) else { return }
         latest = status
         lastStatusAt = Date()
         isConnected = true
         statusContinuation.yield(status)
-        if lastRecordContinuation != nil { resolveLastRecord(status) }
     }
 }

@@ -82,11 +82,10 @@ device. Use CSV/JSON export for backups or analysis elsewhere.
 The belt's status scaling constants in `StatusDecoder` (speed, distance, time, steps)
 have been confirmed correct against the belt's own display on a WalkingPad Pro A1.
 
-**Backfill needs hardware bring-up.** `StatusDecoder` currently decodes only the live
-status frame (`0xF8 0xA2 …`). The belt's *last-run record* response (sent for the
-backfill-on-connect path) is a different frame type and is not decoded yet — until it
-is, backfill is a no-op. Capture a real last-record frame from the belt and add its
-decoder before relying on backfill.
+Backfill-on-connect decodes the belt's stored last-run record (`0xF8 0xA7` frame,
+distinct from the live `0xF8 0xA2` status) so a walk done with the app closed is
+recovered. The frame layout follows the documented WiLink protocol; worth a sanity
+check on hardware against a known closed-app walk.
 
 ## Future development
 
