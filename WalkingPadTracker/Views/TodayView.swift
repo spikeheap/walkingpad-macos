@@ -26,12 +26,17 @@ struct TodayView: View {
         VStack(spacing: 24) {
             ring
             HStack(spacing: 40) {
-                metric("Distance", String(format: "%.2f", distanceKm), unit: "km")
+                metric(
+                    "Distance", distanceKm.formatted(.number.precision(.fractionLength(2))),
+                    unit: "km")
                 metric("Time", timeString(durationSec), unit: "")
             }
             if let status = live.latest, status.isMoving {
-                Label(String(format: "%.1f km/h now", status.speedKmh), systemImage: "figure.walk")
-                    .foregroundStyle(.secondary)
+                Label(
+                    "\(status.speedKmh.formatted(.number.precision(.fractionLength(1)))) km/h now",
+                    systemImage: "figure.walk"
+                )
+                .foregroundStyle(.secondary)
             }
         }
         .padding(24)

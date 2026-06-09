@@ -14,7 +14,7 @@ struct HistoryView: View {
                 Text("\(session.steps)")
             }
             TableColumn("Distance") { (session: WalkingSession) in
-                Text(String(format: "%.2f km", session.distanceKm))
+                Text("\(session.distanceKm.formatted(.number.precision(.fractionLength(2)))) km")
             }
             TableColumn("Duration") { (session: WalkingSession) in
                 Text("\(session.durationSec / 60) min")

@@ -29,8 +29,10 @@ struct SettingsView: View {
             }
             Section("Belt maintenance") {
                 LabeledContent("Run time since service") {
-                    Text(String(format: "%.1f / %.0f h", maintenance.usedHours, maxHours))
-                        .foregroundStyle(maintenance.hoursDue ? .orange : .primary)
+                    Text(
+                        "\(maintenance.usedHours.formatted(.number.precision(.fractionLength(1)))) / \(Int(maxHours)) h"
+                    )
+                    .foregroundStyle(maintenance.hoursDue ? .orange : .primary)
                 }
                 LabeledContent("Days since service") {
                     Text("\(maintenance.daysSinceService) / \(maxDays)")
