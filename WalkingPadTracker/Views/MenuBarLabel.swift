@@ -12,12 +12,18 @@ import WalkingPadKit
 struct MenuBarLabel: View {
     @ObservedObject var live: LiveViewModel
     let store: SessionStore
+    @ObservedObject var coordinator: AppCoordinator
     @AppStorage("menuBarShowRing") private var showRing = true
     @AppStorage("menuBarShowSteps") private var showSteps = false
     @AppStorage("dailyGoalSteps") private var goalSteps = 8000
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Image(nsImage: rendered)
+            .onChange(of: coordinator.openDashboardSignal) { _, _ in
+                openWindow(id: "main")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
     }
 
     private var pendingTodaySteps: Int {

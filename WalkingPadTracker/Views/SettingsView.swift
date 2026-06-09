@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import SwiftUI
 import WalkingPadKit
 
@@ -10,11 +11,20 @@ struct SettingsView: View {
     @AppStorage("maintenanceMaxDays") private var maxDays = 90
     @AppStorage("menuBarShowRing") private var menuBarShowRing = true
     @AppStorage("menuBarShowSteps") private var menuBarShowSteps = false
+    @AppStorage("sitReminderEnabled") private var sitReminderEnabled = false
+    @AppStorage("walkReminderEnabled") private var walkReminderEnabled = false
+    @AppStorage("sitReminderMinutes") private var sitReminderMinutes = 30
+    @AppStorage("walkReminderMinutes") private var walkReminderMinutes = 45
 
     private var maintenance: MaintenanceStatus { MaintenanceTracker.status(store: store) }
 
     var body: some View {
         Form {
+            Section("Keyboard shortcuts") {
+                KeyboardShortcuts.Recorder("Start walking", name: .startWalking)
+                KeyboardShortcuts.Recorder("Stop walking", name: .stopWalking)
+                KeyboardShortcuts.Recorder("Show dashboard", name: .showDashboard)
+            }
             Section("Goal") {
                 Stepper(
                     "Daily goal: \(goalSteps) steps", value: $goalSteps,
@@ -23,6 +33,16 @@ struct SettingsView: View {
             Section("Menu bar") {
                 Toggle("Show goal progress ring", isOn: $menuBarShowRing)
                 Toggle("Show today's step count", isOn: $menuBarShowSteps)
+            }
+            Section("Reminders") {
+                Toggle("Remind me to walk after sitting", isOn: $sitReminderEnabled)
+                Stepper(
+                    "After \(sitReminderMinutes) min sitting", value: $sitReminderMinutes,
+                    in: 5...180, step: 5)
+                Toggle("Remind me to rest while walking", isOn: $walkReminderEnabled)
+                Stepper(
+                    "After \(walkReminderMinutes) min walking", value: $walkReminderMinutes,
+                    in: 5...180, step: 5)
             }
             Section("Notifications") {
                 Toggle("Enable notifications", isOn: $notificationsEnabled)
