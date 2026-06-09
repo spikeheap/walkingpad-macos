@@ -1,0 +1,47 @@
+client:
+  name: basic
+  file-system: device-agnostic
+tools: {}
+targets:
+  "PackageStructure": ["<PackageStructure>"]
+  "WalkingPadKit-arm64-apple-macosx-debug.module": ["<WalkingPadKit-arm64-apple-macosx-debug.module>"]
+  "main": ["<WalkingPadKit-arm64-apple-macosx-debug.module>"]
+  "test": ["<WalkingPadKit-arm64-apple-macosx-debug.module>"]
+default: "main"
+nodes:
+  "/Users/rb/src/walkingpad-tracker/WalkingPadKit/Sources/WalkingPadKit/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+commands:
+  "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/Users/rb/src/walkingpad-tracker/WalkingPadKit/Sources/WalkingPadKit/WalkingPadKit.swift"]
+    outputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/sources"]
+    description: "Write auxiliary file /Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/sources"
+
+  "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt":
+    tool: write-auxiliary-file
+    inputs: ["<swift-get-version>","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"]
+    outputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"]
+    always-out-of-date: "true"
+    description: "Write auxiliary file /Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+
+  "<WalkingPadKit-arm64-apple-macosx-debug.module>":
+    tool: phony
+    inputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.swift.o","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/Modules/WalkingPadKit.swiftmodule"]
+    outputs: ["<WalkingPadKit-arm64-apple-macosx-debug.module>"]
+
+  "C.WalkingPadKit-arm64-apple-macosx-debug.module":
+    tool: shell
+    inputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/Sources/WalkingPadKit/WalkingPadKit.swift","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/sources"]
+    outputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.swift.o","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/Modules/WalkingPadKit.swiftmodule"]
+    description: "Compiling Swift Module 'WalkingPadKit' (1 sources)"
+    args: ["/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc","-module-name","WalkingPadKit","-emit-dependencies","-emit-module","-emit-module-path","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/Modules/WalkingPadKit.swiftmodule","-output-file-map","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/output-file-map.json","-parse-as-library","-incremental","-c","@/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/sources","-I","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/Modules","-target","arm64-apple-macosx14.0","-incremental","-enable-batch-mode","-serialize-diagnostics","-index-store-path","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/index/store","-Onone","-enable-testing","-j10","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/ModuleCache","-parseable-output","-parse-as-library","-emit-objc-header","-emit-objc-header-path","/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/include/WalkingPadKit-Swift.h","-swift-version","6","-plugin-path","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing","-sdk","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-I","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-L","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-g","-Xcc","-isysroot","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk","-Xcc","-F","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-Xcc","-fPIC","-Xcc","-g","-package-name","walkingpadkit"]
+
+  "PackageStructure":
+    tool: package-structure-tool
+    inputs: ["/Users/rb/src/walkingpad-tracker/WalkingPadKit/Sources/WalkingPadKit/","/Users/rb/src/walkingpad-tracker/WalkingPadKit/Package.swift","/Users/rb/src/walkingpad-tracker/WalkingPadKit/Package.resolved"]
+    outputs: ["<PackageStructure>"]
+    description: "Planning build"
+    allow-missing-inputs: true
+

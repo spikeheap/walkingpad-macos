@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/primary.swiftdeps"
+  },
+  "/Users/rb/src/walkingpad-tracker/WalkingPadKit/Sources/WalkingPadKit/WalkingPadKit.swift": {
+    "dependencies": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.d",
+    "object": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.swift.o",
+    "swiftmodule": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit~partial.swiftmodule",
+    "swift-dependencies": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.swiftdeps",
+    "diagnostics": "/Users/rb/src/walkingpad-tracker/WalkingPadKit/.build/arm64-apple-macosx/debug/WalkingPadKit.build/WalkingPadKit.dia"
+  }
+}
