@@ -10,6 +10,8 @@ struct MainWindow: View {
                 .tabItem { Label("Today", systemImage: "sun.max") }
             HistoryView()
                 .tabItem { Label("History", systemImage: "list.bullet") }
+            TrendsView(store: store)
+                .tabItem { Label("Trends", systemImage: "chart.bar") }
         }
         .padding()
         .frame(minWidth: 640, minHeight: 420)
