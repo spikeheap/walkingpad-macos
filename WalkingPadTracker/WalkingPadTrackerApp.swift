@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import WalkingPadKit
 
@@ -15,25 +16,17 @@ struct WalkingPadTrackerApp: App {
 
     var body: some Scene {
         MenuBarExtra("WalkingPad", systemImage: "figure.walk") {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(live.isConnected ? "Connected" : "Searching…")
-                    .foregroundStyle(.secondary)
-                if let status = live.latest {
-                    Text("\(status.steps) steps")
-                }
-                HStack {
-                    Button("Start") { live.start() }
-                    Button("Stop") { live.stop() }
-                }
-                Divider()
-                Button("Quit") { NSApplication.shared.terminate(nil) }
-            }
-            .padding(12)
-            .frame(width: 200)
+            MenuBarContent(live: live, store: store)
         }
         .menuBarExtraStyle(.window)
         .onChange(of: live.isConnected) { _, connected in
             if connected { Task { await live.backfillOnConnect() } }
         }
+
+        Window("WalkingPad", id: "main") {
+            MainWindow(live: live, store: store)
+                .modelContainer(store.container)
+        }
+        .defaultSize(width: 720, height: 480)
     }
 }
