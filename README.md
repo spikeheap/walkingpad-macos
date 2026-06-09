@@ -12,7 +12,10 @@ month.
   totals, so walks done with the app closed aren't lost.
 - **Trends** — daily / weekly / monthly step charts, a daily goal with a progress
   gauge, streaks and lifetime milestones.
-- **Notifications** for session-saved and goal-reached.
+- **Maintenance reminders** — tracks run-time and days since the last belt service
+  and reminds you to lubricate (defaults to KingSmith's ~30 h / ~90 days, adjustable
+  in Settings, with a "Mark as serviced" reset).
+- **Notifications** for session-saved, goal-reached and service-due.
 - **Export** your history to CSV or JSON.
 
 Lives in the menu bar (no dock icon) and launches at login so capture is hands-off.
