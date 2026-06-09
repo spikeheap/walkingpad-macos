@@ -34,11 +34,16 @@ final class LiveViewModel: NSObject, ObservableObject {
         pumpTask = Task { [weak self] in
             guard let self else { return }
             for await status in controller.statuses {
-                self.latest = status
-                self.isConnected = controller.isConnected
+                // Assign only on change so an idle belt doesn't re-render the UI
+                // (and re-rasterise the menu-bar label) every poll.
+                if self.latest != status { self.latest = status }
+                if self.isConnected != controller.isConnected {
+                    self.isConnected = controller.isConnected
+                }
                 if status.isMoving { self.explicitStopTask?.cancel() }
                 if let done = self.recorder.ingest(status, at: Date()) { self.record(done) }
-                self.pending = self.recorder.activeTotals
+                let active = self.recorder.activeTotals
+                if self.pending != active { self.pending = active }
             }
         }
     }
@@ -51,7 +56,8 @@ final class LiveViewModel: NSObject, ObservableObject {
                 try? await Task.sleep(for: .seconds(5))
                 guard let self, let last = self.latest, !last.isMoving else { continue }
                 if let done = self.recorder.ingest(last, at: Date()) { self.record(done) }
-                self.pending = self.recorder.activeTotals
+                let active = self.recorder.activeTotals
+                if self.pending != active { self.pending = active }
             }
         }
     }

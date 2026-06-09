@@ -67,7 +67,9 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
                 self.requestStatus()
                 // If the belt has gone quiet (e.g. powered off), drop "connected".
                 if self.isStale { self.isConnected = false }
-                try? await Task.sleep(for: .milliseconds(750))
+                // Poll fast while moving for smooth live data; slowly while idle.
+                let moving = self.latest?.isMoving ?? false
+                try? await Task.sleep(for: .milliseconds(moving ? 750 : 2000))
             }
         }
     }
@@ -160,9 +162,11 @@ extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
             return
         }
         guard let status = StatusDecoder.decode(raw) else { return }
-        latest = status
         lastStatusAt = Date()
-        isConnected = true
+        // Only publish on change so an idle belt (identical status each poll) doesn't
+        // churn the UI / re-rasterise the menu-bar label every cycle.
+        if !isConnected { isConnected = true }
+        if latest != status { latest = status }
         statusContinuation.yield(status)
     }
 }
