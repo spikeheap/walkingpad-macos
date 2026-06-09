@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import UserNotifications
 import WalkingPadKit
 
 @MainActor
@@ -26,7 +27,7 @@ final class LiveViewModel: ObservableObject {
             for await status in controller.statuses {
                 self.latest = status
                 self.isConnected = controller.isConnected
-                if let done = self.recorder.ingest(status, at: Date()) { self.store.insert(done) }
+                if let done = self.recorder.ingest(status, at: Date()) { self.record(done) }
             }
         }
     }
@@ -38,8 +39,20 @@ final class LiveViewModel: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
                 guard let self, let last = self.latest, !last.isMoving else { continue }
-                if let done = self.recorder.ingest(last, at: Date()) { self.store.insert(done) }
+                if let done = self.recorder.ingest(last, at: Date()) { self.record(done) }
             }
+        }
+    }
+
+    private func record(_ done: RecordedSession) {
+        let goal = UserDefaults.standard.integer(forKey: "dailyGoalSteps")
+        let before =
+            store.totals(by: .day)
+            .last(where: { Calendar.current.isDateInToday($0.bucketStart) })?.steps ?? 0
+        store.insert(done)
+        NotificationService.notify(title: "Session saved", body: "\(done.steps) steps recorded.")
+        if goal > 0, before < goal, before + done.steps >= goal {
+            NotificationService.notify(title: "Daily goal reached", body: "\(goal) steps today.")
         }
     }
 

@@ -12,6 +12,7 @@ struct WalkingPadTrackerApp: App {
         self.store = store
         _live = StateObject(
             wrappedValue: LiveViewModel(controller: WalkingPadController(), store: store))
+        NotificationService.requestAuthorization()
     }
 
     var body: some Scene {
