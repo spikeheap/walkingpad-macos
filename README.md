@@ -93,11 +93,6 @@ decoder before relying on backfill.
   the **Apple Developer Program ($99/yr)** (CloudKit entitlements are unavailable to
   free personal teams); private data uses your own iCloud quota at no per-GB cost.
   Plan: add an iCloud on/off toggle in Settings once enrolled.
-- **Belt maintenance reminders** — notify when to oil/lubricate and service the belt,
-  triggered by accumulated distance and/or run-time since last service, with a
-  user-resettable last-serviced marker.
-- **Calorie estimates** — the belt doesn't report calories; could be derived from
-  body weight + distance.
 - **Derived `DayStat` aggregation** — only if data volume ever outgrows in-memory
   rollups (it won't at personal scale).
 

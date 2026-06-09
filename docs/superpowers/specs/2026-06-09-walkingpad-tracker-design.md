@@ -14,8 +14,7 @@ walking sessions automatically, and track steps and trends by day, week and mont
 
 - **Apple Health sync** — macOS has no HealthKit. Would need an iOS companion.
 - **iOS / cross-platform** — macOS only.
-- **Calorie estimates** — the belt does not expose calories. Could be derived later
-  from body weight + distance, but not now.
+- **Calorie estimates** — out of scope; the belt does not expose calories.
 - **Cloud / multi-device sync** — local-only first pass. iCloud is a documented
   future step (see below), not in the first release.
 
@@ -184,4 +183,3 @@ commands: UI → WalkingPadController → Protocol.encode → fe02 write
   Plan: add an iCloud on/off toggle in Settings once enrolled.
 - **Derived `DayStat` aggregation** — only if data volume ever outgrows in-memory
   rollups (it will not at personal scale).
-- **Calorie estimate** — derive from body weight + distance if wanted.
