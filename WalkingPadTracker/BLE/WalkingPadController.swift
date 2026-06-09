@@ -1,0 +1,127 @@
+import Combine
+import CoreBluetooth
+import Foundation
+import WalkingPadKit
+
+@MainActor
+final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
+    static let writeUUID = CBUUID(string: "0000fe02-0000-1000-8000-00805f9b34fb")
+    static let notifyUUID = CBUUID(string: "0000fe01-0000-1000-8000-00805f9b34fb")
+
+    @Published private(set) var latest: BeltStatus?
+    @Published private(set) var isConnected = false
+
+    // BeltStatusStream — nonisolated so it satisfies the Sendable protocol requirement.
+    nonisolated let statuses: AsyncStream<BeltStatus>
+    private let statusContinuation: AsyncStream<BeltStatus>.Continuation
+
+    private var central: CBCentralManager!
+    private var peripheral: CBPeripheral?
+    private var writeChar: CBCharacteristic?
+    private var lastRecordContinuation: CheckedContinuation<BeltStatus?, Never>?
+
+    override init() {
+        (statuses, statusContinuation) = AsyncStream<BeltStatus>.makeStream()
+        super.init()
+        central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    func send(_ command: Command) {
+        guard let peripheral, let writeChar else { return }
+        peripheral.writeValue(Data(command.bytes), for: writeChar, type: .withoutResponse)
+    }
+
+    func start() { send(.start) }
+    func stop() { send(.stop) }
+    func setSpeed(kmh: Double) { send(.setSpeed(kmh: kmh)) }
+    func setMode(_ mode: BeltMode) { send(.setMode(mode)) }
+    func requestStatus() { send(.requestStatus) }
+
+    func requestLastRecord() async -> BeltStatus? {
+        await withCheckedContinuation { continuation in
+            self.lastRecordContinuation = continuation
+            self.send(.requestLastRecord)
+            // Safety timeout so the backfill path never hangs.
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                self.resolveLastRecord(nil)
+            }
+        }
+    }
+
+    private func resolveLastRecord(_ status: BeltStatus?) {
+        lastRecordContinuation?.resume(returning: status)
+        lastRecordContinuation = nil
+    }
+}
+
+extension WalkingPadController: @preconcurrency CBCentralManagerDelegate {
+    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        if central.state == .poweredOn {
+            central.scanForPeripherals(withServices: nil)
+        }
+    }
+
+    func centralManager(
+        _ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+        advertisementData: [String: Any], rssi _: NSNumber
+    ) {
+        let name =
+            (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name ?? ""
+        guard name.contains("WalkingPad") || name.hasPrefix("KS-") else { return }
+        central.stopScan()
+        self.peripheral = peripheral
+        peripheral.delegate = self
+        central.connect(peripheral)
+    }
+
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        isConnected = true
+        peripheral.discoverServices(nil)
+    }
+
+    func centralManager(
+        _ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+        error: (any Error)?
+    ) {
+        isConnected = false
+        writeChar = nil
+        // Auto-reconnect with a short backoff.
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            central.scanForPeripherals(withServices: nil)
+        }
+    }
+}
+
+extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
+        peripheral.services?.forEach { peripheral.discoverCharacteristics(nil, for: $0) }
+    }
+
+    func peripheral(
+        _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
+        error: (any Error)?
+    ) {
+        for characteristic in service.characteristics ?? [] {
+            if characteristic.uuid == Self.writeUUID { writeChar = characteristic }
+            if characteristic.uuid == Self.notifyUUID {
+                peripheral.setNotifyValue(true, for: characteristic)
+            }
+        }
+        requestStatus()
+    }
+
+    func peripheral(
+        _ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
+        error: (any Error)?
+    ) {
+        guard characteristic.uuid == Self.notifyUUID, let data = characteristic.value else {
+            return
+        }
+        guard let status = StatusDecoder.decode([UInt8](data)) else { return }
+        latest = status
+        statusContinuation.yield(status)
+        if lastRecordContinuation != nil { resolveLastRecord(status) }
+    }
+}
