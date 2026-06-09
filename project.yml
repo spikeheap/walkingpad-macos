@@ -17,6 +17,11 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Signing team at project level so the target inherits it (Xcode recommendation).
+    DEVELOPMENT_TEAM: "43YK98FLNF"
+    # Xcode "recommended settings": strip unused code and sandbox build scripts.
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Match the Swift 6 maximalist posture used by WalkingPadKit.
     OTHER_SWIFT_FLAGS: "$(inherited) -strict-memory-safety -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility"
 
@@ -38,4 +43,3 @@ targets:
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "WalkingPad Tracker connects to your treadmill over Bluetooth to control it and record sessions."
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: "43YK98FLNF"
