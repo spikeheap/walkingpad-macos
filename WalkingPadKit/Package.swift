@@ -22,6 +22,6 @@ let package = Package(
             name: "WalkingPadKitTests",
             dependencies: ["WalkingPadKit"],
             swiftSettings: swiftSettings
-        )
+        ),
     ]
 )
