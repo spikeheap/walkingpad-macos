@@ -121,3 +121,7 @@ check on hardware against a known closed-app walk.
 ## Credits
 
 Protocol reverse-engineering: [ph4r05/ph4-walkingpad](https://github.com/ph4r05/ph4-walkingpad).
+
+## Licence
+
+[MIT](LICENSE) © Ryan Brooks.
