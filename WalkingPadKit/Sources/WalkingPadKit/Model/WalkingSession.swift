@@ -17,9 +17,11 @@ public final class WalkingSession {
         set { sourceRaw = newValue.rawValue }
     }
 
-    public init(start: Date, end: Date, durationSec: Int, steps: Int,
-                distanceKm: Double, avgSpeedKmh: Double, maxSpeedKmh: Double,
-                source: SessionSource) {
+    public init(
+        start: Date, end: Date, durationSec: Int, steps: Int,
+        distanceKm: Double, avgSpeedKmh: Double, maxSpeedKmh: Double,
+        source: SessionSource
+    ) {
         self.start = start
         self.end = end
         self.durationSec = durationSec

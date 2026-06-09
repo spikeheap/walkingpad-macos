@@ -1,12 +1,14 @@
 import XCTest
+
 @testable import WalkingPadKit
 
 final class SessionRecorderTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_700_000_000)
     private func at(_ sec: Int) -> Date { t0.addingTimeInterval(TimeInterval(sec)) }
     private func status(speed: Double, steps: Int, km: Double, elapsed: Int) -> BeltStatus {
-        BeltStatus(state: speed > 0 ? .running : .standby, mode: .manual,
-                   speedKmh: speed, elapsed: TimeInterval(elapsed), distanceKm: km, steps: steps)
+        BeltStatus(
+            state: speed > 0 ? .running : .standby, mode: .manual,
+            speedKmh: speed, elapsed: TimeInterval(elapsed), distanceKm: km, steps: steps)
     }
 
     func testEmitsSessionAfterIdleTimeout() {
@@ -16,15 +18,15 @@ final class SessionRecorderTests: XCTestCase {
             (status(speed: 0, steps: 0, km: 0, elapsed: 0), at(0)),
             (status(speed: 3, steps: 100, km: 0.1, elapsed: 60), at(60)),
             (status(speed: 3, steps: 600, km: 0.5, elapsed: 360), at(360)),
-            (status(speed: 0, steps: 600, km: 0.5, elapsed: 360), at(370)),   // stopped
-            (status(speed: 0, steps: 600, km: 0.5, elapsed: 360), at(401)),   // 31s idle -> emit
+            (status(speed: 0, steps: 600, km: 0.5, elapsed: 360), at(370)),  // stopped
+            (status(speed: 0, steps: 600, km: 0.5, elapsed: 360), at(401)),  // 31s idle -> emit
         ]
         for (s, t) in events { if let done = recorder.ingest(s, at: t) { emitted.append(done) } }
 
         XCTAssertEqual(emitted.count, 1)
         XCTAssertEqual(emitted[0].steps, 600)
         XCTAssertEqual(emitted[0].distanceKm, 0.5, accuracy: 0.001)
-        XCTAssertEqual(emitted[0].start, at(60))   // first moving sample
+        XCTAssertEqual(emitted[0].start, at(60))  // first moving sample
         XCTAssertEqual(emitted[0].source, .live)
     }
 
@@ -32,14 +34,15 @@ final class SessionRecorderTests: XCTestCase {
         var recorder = SessionRecorder(idleTimeout: 30)
         _ = recorder.ingest(status(speed: 3, steps: 100, km: 0.1, elapsed: 60), at: at(0))
         let r = recorder.ingest(status(speed: 0, steps: 100, km: 0.1, elapsed: 60), at: at(20))
-        XCTAssertNil(r)   // only 20s idle
+        XCTAssertNil(r)  // only 20s idle
     }
 
     func testResumingBeforeTimeoutKeepsOneSession() {
         var recorder = SessionRecorder(idleTimeout: 30)
         _ = recorder.ingest(status(speed: 3, steps: 100, km: 0.1, elapsed: 60), at: at(0))
         _ = recorder.ingest(status(speed: 0, steps: 100, km: 0.1, elapsed: 60), at: at(10))
-        _ = recorder.ingest(status(speed: 3, steps: 300, km: 0.3, elapsed: 180), at: at(20)) // resumed
+        // resumed before the idle timeout — should stay one session
+        _ = recorder.ingest(status(speed: 3, steps: 300, km: 0.3, elapsed: 180), at: at(20))
         let done = recorder.ingest(status(speed: 0, steps: 300, km: 0.3, elapsed: 180), at: at(60))
         XCTAssertNil(done)  // not yet timed out after resume
         let done2 = recorder.ingest(status(speed: 0, steps: 300, km: 0.3, elapsed: 180), at: at(95))
@@ -65,21 +68,24 @@ final class SessionRecorderTests: XCTestCase {
     }
 
     func testBackfillSkippedWhenTotalsMatchRecent() {
-        let recent = RecordedSession(start: at(0), end: at(600), durationSec: 600, steps: 800,
-                                     distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
+        let recent = RecordedSession(
+            start: at(0), end: at(600), durationSec: 600, steps: 800,
+            distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
         let lastRecord = status(speed: 0, steps: 800, km: 0.6, elapsed: 600)
-        XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700)))
+        XCTAssertNil(
+            SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700)))
     }
 
     func testBackfillCreatedWhenTotalsDiffer() {
-        let recent = RecordedSession(start: at(0), end: at(600), durationSec: 600, steps: 800,
-                                     distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
+        let recent = RecordedSession(
+            start: at(0), end: at(600), durationSec: 600, steps: 800,
+            distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
         let lastRecord = status(speed: 0, steps: 1500, km: 1.2, elapsed: 900)
         let s = SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700))
         XCTAssertEqual(s?.steps, 1500)
         XCTAssertEqual(s?.source, .backfill)
         XCTAssertEqual(s?.durationSec, 900)
-        XCTAssertEqual(s?.maxSpeedKmh, 0)   // unknown for backfill -> honest sentinel
+        XCTAssertEqual(s?.maxSpeedKmh, 0)  // unknown for backfill -> honest sentinel
     }
 
     func testBackfillCreatedWhenNoHistory() {

@@ -15,13 +15,15 @@ public enum BeltMode: UInt8, Sendable, Equatable {
 public struct BeltStatus: Sendable, Equatable {
     public var state: BeltState
     public var mode: BeltMode
-    public var speedKmh: Double        // current belt speed
-    public var elapsed: TimeInterval   // seconds the belt reports for the current run
+    public var speedKmh: Double  // current belt speed
+    public var elapsed: TimeInterval  // seconds the belt reports for the current run
     public var distanceKm: Double
     public var steps: Int
 
-    public init(state: BeltState, mode: BeltMode, speedKmh: Double,
-                elapsed: TimeInterval, distanceKm: Double, steps: Int) {
+    public init(
+        state: BeltState, mode: BeltMode, speedKmh: Double,
+        elapsed: TimeInterval, distanceKm: Double, steps: Int
+    ) {
         self.state = state
         self.mode = mode
         self.speedKmh = speedKmh

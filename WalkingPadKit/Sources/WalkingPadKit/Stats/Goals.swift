@@ -15,10 +15,13 @@ public enum Goals {
     /// - Precondition: `dailyTotals` must be day-bucketed (one entry per day, as
     ///   produced by `Aggregation.rollup(_:by: .day, ...)`). Passing week/month
     ///   buckets yields meaningless streaks.
-    public static func currentStreak(dailyTotals: [PeriodTotals], goal: DailyGoal,
-                                     today: Date, calendar: Calendar) -> Int {
-        let metDays = Set(dailyTotals.filter { isMet(steps: $0.steps, goal: goal) }
-                                     .map { calendar.startOfDay(for: $0.bucketStart) })
+    public static func currentStreak(
+        dailyTotals: [PeriodTotals], goal: DailyGoal,
+        today: Date, calendar: Calendar
+    ) -> Int {
+        let metDays = Set(
+            dailyTotals.filter { isMet(steps: $0.steps, goal: goal) }
+                .map { calendar.startOfDay(for: $0.bucketStart) })
         var streak = 0
         var cursor = calendar.startOfDay(for: today)
         while metDays.contains(cursor) {
@@ -29,8 +32,10 @@ public enum Goals {
     }
 
     /// Thresholds strictly crossed when total went from `previousTotalKm` to `newTotalKm`.
-    public static func milestonesCrossed(previousTotalKm: Double, newTotalKm: Double,
-                                         thresholdsKm: [Double]) -> [Double] {
+    public static func milestonesCrossed(
+        previousTotalKm: Double, newTotalKm: Double,
+        thresholdsKm: [Double]
+    ) -> [Double] {
         thresholdsKm.filter { $0 > previousTotalKm && $0 <= newTotalKm }
     }
 }

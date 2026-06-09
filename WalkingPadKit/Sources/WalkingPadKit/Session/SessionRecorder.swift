@@ -18,8 +18,8 @@ public struct SessionRecorder {
 
     private struct Active {
         var start: Date
-        var lastMoving: Date    // timestamp of the last moving sample
-        var idleSince: Date?    // timestamp of the first non-moving sample after a moving run
+        var lastMoving: Date  // timestamp of the last moving sample
+        var idleSince: Date?  // timestamp of the first non-moving sample after a moving run
         var steps: Int
         var distanceKm: Double
         var maxSpeedKmh: Double
@@ -31,12 +31,13 @@ public struct SessionRecorder {
     public mutating func ingest(_ status: BeltStatus, at now: Date) -> RecordedSession? {
         if status.isMoving {
             if active == nil {
-                active = Active(start: now, lastMoving: now, idleSince: nil,
-                                steps: status.steps, distanceKm: status.distanceKm,
-                                maxSpeedKmh: status.speedKmh)
+                active = Active(
+                    start: now, lastMoving: now, idleSince: nil,
+                    steps: status.steps, distanceKm: status.distanceKm,
+                    maxSpeedKmh: status.speedKmh)
             } else {
                 active!.lastMoving = now
-                active!.idleSince = nil   // resumed — reset idle clock
+                active!.idleSince = nil  // resumed — reset idle clock
                 active!.steps = max(active!.steps, status.steps)
                 active!.distanceKm = max(active!.distanceKm, status.distanceKm)
                 active!.maxSpeedKmh = max(active!.maxSpeedKmh, status.speedKmh)
@@ -57,19 +58,22 @@ public struct SessionRecorder {
         active = nil
         let duration = max(1, Int(a.lastMoving.timeIntervalSince(a.start)))
         let avg = a.distanceKm / (Double(duration) / 3600.0)
-        return RecordedSession(start: a.start, end: a.lastMoving, durationSec: duration,
-                               steps: a.steps, distanceKm: a.distanceKm,
-                               avgSpeedKmh: a.distanceKm > 0 ? avg : 0,
-                               maxSpeedKmh: a.maxSpeedKmh, source: .live)
+        return RecordedSession(
+            start: a.start, end: a.lastMoving, durationSec: duration,
+            steps: a.steps, distanceKm: a.distanceKm,
+            avgSpeedKmh: a.distanceKm > 0 ? avg : 0,
+            maxSpeedKmh: a.maxSpeedKmh, source: .live)
     }
 }
 
 extension SessionRecorder {
     /// Builds a backfilled session from the belt's stored last-run record, unless it's
     /// empty or already represented by `recent` (matched on steps).
-    public static func backfillSession(from record: BeltStatus,
-                                       recent: RecordedSession?,
-                                       now: Date) -> RecordedSession? {
+    public static func backfillSession(
+        from record: BeltStatus,
+        recent: RecordedSession?,
+        now: Date
+    ) -> RecordedSession? {
         guard record.steps > 0 else { return nil }
         if let recent, recent.steps == record.steps { return nil }
 
@@ -79,8 +83,9 @@ extension SessionRecorder {
         let avg = record.distanceKm > 0 ? record.distanceKm / (Double(duration) / 3600.0) : 0
         // The belt's stored record carries no peak speed, so max is unknown for a
         // backfilled session — use 0 as an honest sentinel (UI renders it as "—").
-        return RecordedSession(start: start, end: end, durationSec: duration,
-                               steps: record.steps, distanceKm: record.distanceKm,
-                               avgSpeedKmh: avg, maxSpeedKmh: 0, source: .backfill)
+        return RecordedSession(
+            start: start, end: end, durationSec: duration,
+            steps: record.steps, distanceKm: record.distanceKm,
+            avgSpeedKmh: avg, maxSpeedKmh: 0, source: .backfill)
     }
 }

@@ -8,7 +8,9 @@ public enum StatusDecoder {
     public static func decode(_ bytes: [UInt8]) -> BeltStatus? {
         guard bytes.count >= 17, bytes[0] == 0xF8, bytes[1] == 0xA2 else { return nil }
 
-        func be3(_ i: Int) -> Int { (Int(bytes[i]) << 16) | (Int(bytes[i+1]) << 8) | Int(bytes[i+2]) }
+        func be3(_ i: Int) -> Int {
+            (Int(bytes[i]) << 16) | (Int(bytes[i + 1]) << 8) | Int(bytes[i + 2])
+        }
 
         let state: BeltState
         switch bytes[2] {
@@ -25,7 +27,8 @@ public enum StatusDecoder {
         let distanceKm = Double(be3(8)) * distanceUnitMetres / 1000.0
         let steps = be3(11)
 
-        return BeltStatus(state: state, mode: mode, speedKmh: speedKmh,
-                          elapsed: elapsed, distanceKm: distanceKm, steps: steps)
+        return BeltStatus(
+            state: state, mode: mode, speedKmh: speedKmh,
+            elapsed: elapsed, distanceKm: distanceKm, steps: steps)
     }
 }

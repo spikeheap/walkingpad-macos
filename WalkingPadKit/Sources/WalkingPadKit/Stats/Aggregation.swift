@@ -8,7 +8,10 @@ public struct SessionTotals: Sendable, Equatable {
     public let distanceKm: Double
     public let durationSec: Int
     public init(start: Date, steps: Int, distanceKm: Double, durationSec: Int) {
-        self.start = start; self.steps = steps; self.distanceKm = distanceKm; self.durationSec = durationSec
+        self.start = start
+        self.steps = steps
+        self.distanceKm = distanceKm
+        self.durationSec = durationSec
     }
 }
 
@@ -26,9 +29,13 @@ public struct PeriodTotals: Sendable, Equatable, Identifiable {
 }
 
 public enum Aggregation {
-    public static func rollup(_ sessions: [SessionTotals], by period: Period,
-                              calendar: Calendar) -> [PeriodTotals] {
-        let grouped = Dictionary(grouping: sessions) { period.bucket(for: $0.start, calendar: calendar) }
+    public static func rollup(
+        _ sessions: [SessionTotals], by period: Period,
+        calendar: Calendar
+    ) -> [PeriodTotals] {
+        let grouped = Dictionary(grouping: sessions) {
+            period.bucket(for: $0.start, calendar: calendar)
+        }
         return grouped.map { bucket, items in
             PeriodTotals(
                 bucketStart: bucket,

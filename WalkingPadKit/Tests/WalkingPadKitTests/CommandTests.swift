@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import WalkingPadKit
 
 final class CommandTests: XCTestCase {
@@ -27,7 +28,7 @@ final class CommandTests: XCTestCase {
 
     func testSetSpeedClampsToRange() {
         XCTAssertEqual(Command.setSpeed(kmh: 9.0).bytes[3], 60)  // capped at 6.0 km/h
-        XCTAssertEqual(Command.setSpeed(kmh: 0.1).bytes[3], 5)   // floored at 0.5 km/h
+        XCTAssertEqual(Command.setSpeed(kmh: 0.1).bytes[3], 5)  // floored at 0.5 km/h
     }
 
     func testSetModeFrame() {

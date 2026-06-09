@@ -1,0 +1,41 @@
+# SwiftLint configuration for WalkingPad Tracker.
+# swift-format owns formatting (indentation, spacing, line breaks); SwiftLint
+# adds correctness/convention rules on top. Keep the two non-overlapping.
+
+included:
+  - WalkingPadKit/Sources
+  - WalkingPadKit/Tests
+
+# Formatting is handled by swift-format, so don't double-enforce line length here
+# beyond a generous hard ceiling.
+line_length:
+  warning: 120
+  error: 160
+  ignores_comments: true
+
+# Allow short, conventional names (i, s, t0, be3, cal) common in numeric/test code.
+identifier_name:
+  min_length:
+    warning: 1
+    error: 1
+  max_length:
+    warning: 50
+    error: 60
+
+# Frame/status builders legitimately take several primitive fields.
+function_parameter_count:
+  warning: 6
+  error: 8
+
+# A few high-signal opt-in rules.
+opt_in_rules:
+  - empty_count
+  - first_where
+  - contains_over_filter_count
+  - last_where
+  - sorted_first_last
+  - redundant_nil_coalescing
+
+# swift-format manages these; disable to avoid conflicting opinions.
+disabled_rules:
+  - trailing_comma
