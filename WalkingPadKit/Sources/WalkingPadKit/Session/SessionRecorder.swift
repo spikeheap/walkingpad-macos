@@ -1,0 +1,65 @@
+public import Foundation
+
+public struct RecordedSession: Sendable, Equatable {
+    public let start: Date
+    public let end: Date
+    public let durationSec: Int
+    public let steps: Int
+    public let distanceKm: Double
+    public let avgSpeedKmh: Double
+    public let maxSpeedKmh: Double
+    public let source: SessionSource
+}
+
+/// Pure state machine. Feed it status snapshots with timestamps; it returns a
+/// finished session exactly once, when the belt has been idle for `idleTimeout`.
+public struct SessionRecorder {
+    public let idleTimeout: TimeInterval
+
+    private struct Active {
+        var start: Date
+        var lastMoving: Date    // timestamp of the last moving sample
+        var idleSince: Date?    // timestamp of the first non-moving sample after a moving run
+        var steps: Int
+        var distanceKm: Double
+        var maxSpeedKmh: Double
+    }
+    private var active: Active?
+
+    public init(idleTimeout: TimeInterval) { self.idleTimeout = idleTimeout }
+
+    public mutating func ingest(_ status: BeltStatus, at now: Date) -> RecordedSession? {
+        if status.isMoving {
+            if active == nil {
+                active = Active(start: now, lastMoving: now, idleSince: nil,
+                                steps: status.steps, distanceKm: status.distanceKm,
+                                maxSpeedKmh: status.speedKmh)
+            } else {
+                active!.lastMoving = now
+                active!.idleSince = nil   // resumed — reset idle clock
+                active!.steps = max(active!.steps, status.steps)
+                active!.distanceKm = max(active!.distanceKm, status.distanceKm)
+                active!.maxSpeedKmh = max(active!.maxSpeedKmh, status.speedKmh)
+            }
+            return nil
+        }
+
+        // Not moving: keep latest totals, check the idle timeout.
+        guard var a = active else { return nil }
+        a.steps = max(a.steps, status.steps)
+        a.distanceKm = max(a.distanceKm, status.distanceKm)
+        if a.idleSince == nil { a.idleSince = now }
+        active = a
+
+        let idleStart = a.idleSince!
+        guard now.timeIntervalSince(idleStart) >= idleTimeout else { return nil }
+
+        active = nil
+        let duration = max(1, Int(a.lastMoving.timeIntervalSince(a.start)))
+        let avg = a.distanceKm / (Double(duration) / 3600.0)
+        return RecordedSession(start: a.start, end: a.lastMoving, durationSec: duration,
+                               steps: a.steps, distanceKm: a.distanceKm,
+                               avgSpeedKmh: a.distanceKm > 0 ? avg : 0,
+                               maxSpeedKmh: a.maxSpeedKmh, source: .live)
+    }
+}
