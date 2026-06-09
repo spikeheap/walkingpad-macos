@@ -64,18 +64,22 @@ public struct SessionRecorder {
 
     public mutating func ingest(_ status: BeltStatus, at now: Date) -> RecordedSession? {
         if status.isMoving {
-            if active == nil {
-                active = Active(
-                    start: now, lastMoving: now, idleSince: nil,
-                    steps: status.steps, distanceKm: status.distanceKm,
-                    maxSpeedKmh: status.speedKmh)
-            } else {
-                active!.lastMoving = now
-                active!.idleSince = nil  // resumed — reset idle clock
-                active!.steps = max(active!.steps, status.steps)
-                active!.distanceKm = max(active!.distanceKm, status.distanceKm)
-                active!.maxSpeedKmh = max(active!.maxSpeedKmh, status.speedKmh)
+            guard active != nil else {
+                active = Self.newActive(from: status, at: now)
+                return nil
             }
+            // The belt zeroes its counter on stop, so a drop in reported steps means
+            // a NEW run started — finalise the previous session and begin a new one.
+            if status.steps < active!.steps {
+                let finished = Self.finalize(active!)
+                active = Self.newActive(from: status, at: now)
+                return finished
+            }
+            active!.lastMoving = now
+            active!.idleSince = nil  // resumed — reset idle clock
+            active!.steps = max(active!.steps, status.steps)
+            active!.distanceKm = max(active!.distanceKm, status.distanceKm)
+            active!.maxSpeedKmh = max(active!.maxSpeedKmh, status.speedKmh)
             return nil
         }
 
@@ -109,6 +113,12 @@ public struct SessionRecorder {
         guard let a = active else { return nil }
         active = nil
         return Self.finalize(a)
+    }
+
+    private static func newActive(from status: BeltStatus, at now: Date) -> Active {
+        Active(
+            start: now, lastMoving: now, idleSince: nil,
+            steps: status.steps, distanceKm: status.distanceKm, maxSpeedKmh: status.speedKmh)
     }
 
     private static func finalize(_ a: Active) -> RecordedSession {

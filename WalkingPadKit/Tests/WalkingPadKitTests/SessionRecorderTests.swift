@@ -135,4 +135,21 @@ final class SessionRecorderTests: XCTestCase {
         var recorder = SessionRecorder(idleTimeout: 30)
         XCTAssertNil(recorder.flush())
     }
+
+    func testBeltResetWithinTimeoutStartsNewSession() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        // Run 1 reaches 500 steps.
+        _ = recorder.ingest(status(speed: 3, steps: 500, km: 0.4, elapsed: 300), at: at(0))
+        // Belt stops and zeroes its counter (still within the idle timeout).
+        _ = recorder.ingest(status(speed: 0, steps: 0, km: 0, elapsed: 0), at: at(10))
+        // Run 2 starts, counting up from 0 — a drop finalises run 1.
+        let finished = recorder.ingest(
+            status(speed: 3, steps: 50, km: 0.05, elapsed: 30), at: at(20))
+        XCTAssertEqual(finished?.steps, 500)  // run 1 saved, not dropped
+        // Run 2 is tracked independently (not masked by run 1's larger count).
+        _ = recorder.ingest(status(speed: 3, steps: 300, km: 0.25, elapsed: 180), at: at(120))
+        XCTAssertEqual(recorder.activeTotals?.steps, 300)
+        let done = recorder.flush()
+        XCTAssertEqual(done?.steps, 300)  // run 2 saved with its own count
+    }
 }
