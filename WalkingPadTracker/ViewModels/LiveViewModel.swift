@@ -1,23 +1,33 @@
+import AppKit
 import Combine
 import Foundation
 import WalkingPadKit
 
 @MainActor
-final class LiveViewModel: ObservableObject {
+final class LiveViewModel: NSObject, ObservableObject {
     @Published var latest: BeltStatus?
     @Published var isConnected = false
+    /// The in-progress session's running totals (nil when no session is active).
+    /// Used so the UI keeps showing the walk after the belt zeroes on stop.
+    @Published var pending: ActiveTotals?
 
     let controller: WalkingPadController
     private let store: SessionStore
     private var recorder = SessionRecorder(idleTimeout: 30)
     private var pumpTask: Task<Void, Never>?
     private var idleTickTask: Task<Void, Never>?
+    private var explicitStopTask: Task<Void, Never>?
 
     init(controller: WalkingPadController, store: SessionStore) {
         self.controller = controller
         self.store = store
+        super.init()
         pump()
         startIdleTicker()
+        // Flush any pending session if the app is quit (menu Quit, ⌘Q, etc.).
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(handleTerminate),
+            name: NSApplication.willTerminateNotification, object: nil)
     }
 
     private func pump() {
@@ -26,7 +36,9 @@ final class LiveViewModel: ObservableObject {
             for await status in controller.statuses {
                 self.latest = status
                 self.isConnected = controller.isConnected
+                if status.isMoving { self.explicitStopTask?.cancel() }
                 if let done = self.recorder.ingest(status, at: Date()) { self.record(done) }
+                self.pending = self.recorder.activeTotals
             }
         }
     }
@@ -39,6 +51,7 @@ final class LiveViewModel: ObservableObject {
                 try? await Task.sleep(for: .seconds(5))
                 guard let self, let last = self.latest, !last.isMoving else { continue }
                 if let done = self.recorder.ingest(last, at: Date()) { self.record(done) }
+                self.pending = self.recorder.activeTotals
             }
         }
     }
@@ -56,17 +69,38 @@ final class LiveViewModel: ObservableObject {
         MaintenanceTracker.notifyIfDue(store: store)
     }
 
+    /// Finalise any in-progress session immediately, bypassing the idle timeout.
+    func flush() {
+        if let done = recorder.flush() { record(done) }
+        pending = recorder.activeTotals
+    }
+
+    @objc private func handleTerminate() { flush() }
+
     func backfillOnConnect() async {
         guard let record = await controller.requestLastRecord() else { return }
         let recent = store.mostRecent()
         let now = Date()
         if let session = SessionRecorder.backfillSession(from: record, recent: recent, now: now) {
             store.insert(session)
+            pending = recorder.activeTotals
         }
     }
 
     func start() { controller.start() }
-    func stop() { controller.stop() }
+
+    func stop() {
+        controller.stop()
+        // An explicit stop is a definite end: finalise after a short grace, unless
+        // the belt starts moving again first (pump cancels this task on movement).
+        explicitStopTask?.cancel()
+        explicitStopTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, !Task.isCancelled else { return }
+            if !(self.latest?.isMoving ?? false) { self.flush() }
+        }
+    }
+
     func nudgeSpeed(_ delta: Double) {
         let base = latest?.speedKmh ?? 1.0
         // Snap to the nearest 0.5 km/h so the +/- buttons step predictably.

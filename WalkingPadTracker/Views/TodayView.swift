@@ -10,15 +10,24 @@ struct TodayView: View {
         store.totals(by: .day)
             .last(where: { Calendar.current.isDateInToday($0.bucketStart) })
     }
-    private var steps: Int { today?.steps ?? 0 }
+    // The in-progress session isn't saved yet, so add it on top of today's totals.
+    private var pendingToday: ActiveTotals? {
+        guard let pending = live.pending, Calendar.current.isDateInToday(pending.start) else {
+            return nil
+        }
+        return pending
+    }
+    private var steps: Int { (today?.steps ?? 0) + (pendingToday?.steps ?? 0) }
+    private var distanceKm: Double { (today?.distanceKm ?? 0) + (pendingToday?.distanceKm ?? 0) }
+    private var durationSec: Int { (today?.durationSec ?? 0) + (pendingToday?.durationSec ?? 0) }
     private var progress: Double { Double(steps) / Double(max(goalSteps, 1)) }
 
     var body: some View {
         VStack(spacing: 24) {
             ring
             HStack(spacing: 40) {
-                metric("Distance", String(format: "%.2f", today?.distanceKm ?? 0), unit: "km")
-                metric("Time", timeString(today?.durationSec ?? 0), unit: "")
+                metric("Distance", String(format: "%.2f", distanceKm), unit: "km")
+                metric("Time", timeString(durationSec), unit: "")
             }
             if let status = live.latest, status.isMoving {
                 Label(String(format: "%.1f km/h now", status.speedKmh), systemImage: "figure.walk")

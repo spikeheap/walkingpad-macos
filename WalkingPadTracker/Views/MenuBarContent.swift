@@ -6,9 +6,27 @@ struct MenuBarContent: View {
     let store: SessionStore
     @Environment(\.openWindow) private var openWindow
 
+    // Prefer the in-progress session totals so the display survives the belt
+    // zeroing its live counters on stop; fall back to the raw belt status.
+    private var displaySteps: Int { live.pending?.steps ?? live.latest?.steps ?? 0 }
+    private var displayDistanceKm: Double {
+        live.pending?.distanceKm ?? live.latest?.distanceKm ?? 0
+    }
+    private var displayDurationSec: Int {
+        live.pending?.durationSec ?? Int(live.latest?.elapsed ?? 0)
+    }
+
+    private var pendingTodaySteps: Int {
+        guard let pending = live.pending, Calendar.current.isDateInToday(pending.start) else {
+            return 0
+        }
+        return pending.steps
+    }
     private var todaySteps: Int {
-        store.totals(by: .day)
+        let saved =
+            store.totals(by: .day)
             .last(where: { Calendar.current.isDateInToday($0.bucketStart) })?.steps ?? 0
+        return saved + pendingTodaySteps
     }
 
     var body: some View {
@@ -19,10 +37,8 @@ struct MenuBarContent: View {
                 Text(live.isConnected ? "Connected" : "Searching…")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if let status = live.latest {
-                Text("\(status.steps) steps").font(.title2).bold()
-                Text(subtitle(for: status)).font(.caption).foregroundStyle(.secondary)
-            }
+            Text("\(displaySteps) steps").font(.title2).bold().monospacedDigit()
+            Text(subtitle).font(.caption).foregroundStyle(.secondary)
             Text("Today: \(todaySteps) steps").font(.caption)
             HStack {
                 Button("Start") { live.start() }
@@ -43,16 +59,13 @@ struct MenuBarContent: View {
         .padding(12).frame(width: 240)
     }
 
-    private func subtitle(for status: BeltStatus) -> String {
-        let time = timeString(status.elapsed)
-        return String(
-            format: "%.1f km · %@ · %.1f km/h",
-            status.distanceKm, time, status.speedKmh)
+    private var subtitle: String {
+        String(
+            format: "%.2f km · %@ · %.1f km/h",
+            displayDistanceKm, timeString(displayDurationSec), live.latest?.speedKmh ?? 0)
     }
 
-    private func timeString(_ interval: TimeInterval) -> String {
-        let minutes = Int(interval) / 60
-        let seconds = Int(interval) % 60
-        return String(format: "%d:%02d", minutes, seconds)
+    private func timeString(_ seconds: Int) -> String {
+        String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 }
