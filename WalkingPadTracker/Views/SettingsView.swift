@@ -6,6 +6,10 @@ struct SettingsView: View {
     @AppStorage("dailyGoalSteps") private var goalSteps = 8000
     @AppStorage("notificationsEnabled") private var notificationsEnabled = true
     @AppStorage("launchAtLogin") private var launchAtLogin = false
+    @AppStorage("maintenanceMaxHours") private var maxHours = 30.0
+    @AppStorage("maintenanceMaxDays") private var maxDays = 90
+
+    private var maintenance: MaintenanceStatus { MaintenanceTracker.status(store: store) }
 
     var body: some View {
         Form {
@@ -16,6 +20,30 @@ struct SettingsView: View {
             }
             Section("Notifications") {
                 Toggle("Enable notifications", isOn: $notificationsEnabled)
+            }
+            Section("Belt maintenance") {
+                LabeledContent("Run time since service") {
+                    Text(String(format: "%.1f / %.0f h", maintenance.usedHours, maxHours))
+                        .foregroundStyle(maintenance.hoursDue ? .orange : .primary)
+                }
+                LabeledContent("Days since service") {
+                    Text("\(maintenance.daysSinceService) / \(maxDays)")
+                        .foregroundStyle(maintenance.daysDue ? .orange : .primary)
+                }
+                if maintenance.isDue {
+                    Label(
+                        "Service due — lubricate the belt",
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .foregroundStyle(.orange)
+                }
+                Stepper(value: $maxHours, in: 5...100, step: 5) {
+                    Text("Service every \(Int(maxHours)) h (recommended: 30)")
+                }
+                Stepper(value: $maxDays, in: 7...365, step: 7) {
+                    Text("…or every \(maxDays) days (recommended: 90)")
+                }
+                Button("Mark as serviced") { MaintenanceTracker.markServiced() }
             }
             Section("System") {
                 Toggle("Launch at login", isOn: $launchAtLogin)

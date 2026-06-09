@@ -53,6 +53,7 @@ final class LiveViewModel: ObservableObject {
         if goal > 0, before < goal, before + done.steps >= goal {
             NotificationService.notify(title: "Daily goal reached", body: "\(goal) steps today.")
         }
+        MaintenanceTracker.notifyIfDue(store: store)
     }
 
     func backfillOnConnect() async {

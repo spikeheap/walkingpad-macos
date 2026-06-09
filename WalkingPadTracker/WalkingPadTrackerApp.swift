@@ -13,6 +13,8 @@ struct WalkingPadTrackerApp: App {
         UserDefaults.standard.register(defaults: [
             "notificationsEnabled": true,
             "dailyGoalSteps": 8000,
+            "maintenanceMaxHours": 30.0,
+            "maintenanceMaxDays": 90,
         ])
         let store = SessionStore()
         self.store = store
