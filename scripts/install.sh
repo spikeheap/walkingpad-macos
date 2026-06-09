@@ -13,14 +13,15 @@ echo "==> Building Release"
 xcodebuild -project WalkingPadTracker.xcodeproj -scheme WalkingPadTracker \
   -configuration Release -derivedDataPath build/release build
 
-APP="build/release/Build/Products/Release/WalkingPadTracker.app"
-DEST="/Applications/WalkingPadTracker.app"
+APP="build/release/Build/Products/Release/WalkingPad Tracker.app"
+DEST="/Applications/WalkingPad Tracker.app"
 
 echo "==> Installing to $DEST"
 # Quit any running instance so the bundle can be replaced cleanly.
+osascript -e 'quit app "WalkingPad Tracker"' 2>/dev/null || true
 osascript -e 'quit app "WalkingPadTracker"' 2>/dev/null || true
 sleep 1
-rm -rf "$DEST"
+rm -rf "$DEST" "/Applications/WalkingPadTracker.app"  # remove old unspaced bundle too
 ditto "$APP" "$DEST"
 
 echo "==> Launching"

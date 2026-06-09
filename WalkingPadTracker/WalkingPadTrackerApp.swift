@@ -47,7 +47,7 @@ struct WalkingPadTrackerApp: App {
             if connected { Task { await live.backfillOnConnect() } }
         }
 
-        Window("WalkingPad", id: "main") {
+        Window("WalkingPad Tracker", id: "main") {
             MainWindow(live: live, store: store)
                 .modelContainer(store.container)
         }
