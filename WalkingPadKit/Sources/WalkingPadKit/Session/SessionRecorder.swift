@@ -63,3 +63,24 @@ public struct SessionRecorder {
                                maxSpeedKmh: a.maxSpeedKmh, source: .live)
     }
 }
+
+extension SessionRecorder {
+    /// Builds a backfilled session from the belt's stored last-run record, unless it's
+    /// empty or already represented by `recent` (matched on steps).
+    public static func backfillSession(from record: BeltStatus,
+                                       recent: RecordedSession?,
+                                       now: Date) -> RecordedSession? {
+        guard record.steps > 0 else { return nil }
+        if let recent, recent.steps == record.steps { return nil }
+
+        let duration = max(1, Int(record.elapsed))
+        let end = now
+        let start = end.addingTimeInterval(-record.elapsed)
+        let avg = record.distanceKm > 0 ? record.distanceKm / (Double(duration) / 3600.0) : 0
+        // The belt's stored record carries no peak speed, so max is unknown for a
+        // backfilled session — use 0 as an honest sentinel (UI renders it as "—").
+        return RecordedSession(start: start, end: end, durationSec: duration,
+                               steps: record.steps, distanceKm: record.distanceKm,
+                               avgSpeedKmh: avg, maxSpeedKmh: 0, source: .backfill)
+    }
+}

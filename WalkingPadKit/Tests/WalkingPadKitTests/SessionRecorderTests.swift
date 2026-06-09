@@ -54,4 +54,33 @@ final class SessionRecorderTests: XCTestCase {
         let done = recorder.ingest(status(speed: 0, steps: 200, km: 0.2, elapsed: 120), at: at(105))
         XCTAssertEqual(done?.maxSpeedKmh, 5)
     }
+
+    func testBackfillSkippedWhenTotalsMatchRecent() {
+        let recent = RecordedSession(start: at(0), end: at(600), durationSec: 600, steps: 800,
+                                     distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
+        let lastRecord = status(speed: 0, steps: 800, km: 0.6, elapsed: 600)
+        XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700)))
+    }
+
+    func testBackfillCreatedWhenTotalsDiffer() {
+        let recent = RecordedSession(start: at(0), end: at(600), durationSec: 600, steps: 800,
+                                     distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
+        let lastRecord = status(speed: 0, steps: 1500, km: 1.2, elapsed: 900)
+        let s = SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700))
+        XCTAssertEqual(s?.steps, 1500)
+        XCTAssertEqual(s?.source, .backfill)
+        XCTAssertEqual(s?.durationSec, 900)
+        XCTAssertEqual(s?.maxSpeedKmh, 0)   // unknown for backfill -> honest sentinel
+    }
+
+    func testBackfillCreatedWhenNoHistory() {
+        let lastRecord = status(speed: 0, steps: 1500, km: 1.2, elapsed: 900)
+        let s = SessionRecorder.backfillSession(from: lastRecord, recent: nil, now: at(700))
+        XCTAssertEqual(s?.steps, 1500)
+    }
+
+    func testBackfillSkippedForEmptyRecord() {
+        let lastRecord = status(speed: 0, steps: 0, km: 0, elapsed: 0)
+        XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, recent: nil, now: at(700)))
+    }
 }
