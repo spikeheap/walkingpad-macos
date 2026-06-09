@@ -32,7 +32,12 @@ struct MenuBarContent: View {
                 Button("+") { live.nudgeSpeed(0.5) }
             }
             Divider()
-            Button("Open dashboard…") { openWindow(id: "main") }
+            Button("Open dashboard…") {
+                openWindow(id: "main")
+                // A menu-bar (LSUIElement) app doesn't foreground itself, so bring
+                // the app forward or an already-open window stays buried.
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
         .padding(12).frame(width: 240)

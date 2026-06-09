@@ -20,6 +20,8 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
     private var writeChar: CBCharacteristic?
     private var lastRecordContinuation: CheckedContinuation<BeltStatus?, Never>?
     private var pollTask: Task<Void, Never>?
+    private var lastStatusAt: Date?
+    private static let staleAfter: TimeInterval = 3
 
     override init() {
         (statuses, statusContinuation) = AsyncStream<BeltStatus>.makeStream()
@@ -63,6 +65,8 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
             while !Task.isCancelled {
                 guard let self else { return }
                 self.requestStatus()
+                // If the belt has gone quiet (e.g. powered off), drop "connected".
+                if self.isStale { self.isConnected = false }
                 try? await Task.sleep(for: .milliseconds(750))
             }
         }
@@ -71,6 +75,12 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
     private func stopPolling() {
         pollTask?.cancel()
         pollTask = nil
+    }
+
+    /// True when no status has been decoded within `staleAfter` seconds.
+    private var isStale: Bool {
+        guard let lastStatusAt else { return false }
+        return Date().timeIntervalSince(lastStatusAt) > Self.staleAfter
     }
 }
 
@@ -95,7 +105,8 @@ extension WalkingPadController: @preconcurrency CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        isConnected = true
+        // `isConnected` is driven by live status freshness (see didUpdateValueFor),
+        // not the raw link state — a powered-off belt can stay nominally connected.
         peripheral.discoverServices(nil)
     }
 
@@ -141,6 +152,8 @@ extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
         }
         guard let status = StatusDecoder.decode([UInt8](data)) else { return }
         latest = status
+        lastStatusAt = Date()
+        isConnected = true
         statusContinuation.yield(status)
         if lastRecordContinuation != nil { resolveLastRecord(status) }
     }
