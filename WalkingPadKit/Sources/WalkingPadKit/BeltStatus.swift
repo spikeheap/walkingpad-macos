@@ -1,7 +1,7 @@
 public import Foundation
 
 public enum BeltState: Sendable, Equatable {
-    case standby, starting, running, stopping, idle
+    case standby, starting, running, stopping
     case unknown(UInt8)
 }
 

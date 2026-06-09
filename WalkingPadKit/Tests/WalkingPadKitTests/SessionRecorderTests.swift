@@ -55,6 +55,15 @@ final class SessionRecorderTests: XCTestCase {
         XCTAssertEqual(done?.maxSpeedKmh, 5)
     }
 
+    func testZeroDistanceSessionHasZeroAvgSpeedNotNaN() {
+        var recorder = SessionRecorder(idleTimeout: 30)
+        _ = recorder.ingest(status(speed: 3, steps: 100, km: 0, elapsed: 60), at: at(0))
+        _ = recorder.ingest(status(speed: 0, steps: 100, km: 0, elapsed: 60), at: at(10))
+        let done = recorder.ingest(status(speed: 0, steps: 100, km: 0, elapsed: 60), at: at(45))
+        XCTAssertEqual(done?.avgSpeedKmh, 0)
+        XCTAssertFalse(done?.avgSpeedKmh.isNaN ?? true)
+    }
+
     func testBackfillSkippedWhenTotalsMatchRecent() {
         let recent = RecordedSession(start: at(0), end: at(600), durationSec: 600, steps: 800,
                                      distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)

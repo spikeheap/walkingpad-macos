@@ -45,4 +45,9 @@ final class StatusDecoderTests: XCTestCase {
         let frame = sampleFrame(state: 0xFF, speed: 0, mode: 1, time: 0, dist: 0, steps: 0)
         XCTAssertEqual(StatusDecoder.decode(frame)?.state, .unknown(0xFF))
     }
+
+    func testUnrecognisedModeFallsBackToManual() {
+        let frame = sampleFrame(state: 2, speed: 30, mode: 0xAA, time: 0, dist: 0, steps: 0)
+        XCTAssertEqual(StatusDecoder.decode(frame)?.mode, .manual)
+    }
 }

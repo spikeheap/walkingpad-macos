@@ -1,7 +1,9 @@
 import Foundation
 
 public enum StatusDecoder {
-    private static let distanceUnitMetres = 10.0   // each distance count = 10 m  (confirm in Task 17)
+    // Each distance count = 10 m (WiLink protocol). Verify against the belt's own
+    // display before release; isolated here so it's a one-line change if wrong.
+    private static let distanceUnitMetres = 10.0
 
     public static func decode(_ bytes: [UInt8]) -> BeltStatus? {
         guard bytes.count >= 17, bytes[0] == 0xF8, bytes[1] == 0xA2 else { return nil }

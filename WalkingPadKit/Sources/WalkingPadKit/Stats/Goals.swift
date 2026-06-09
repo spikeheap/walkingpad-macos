@@ -12,6 +12,9 @@ public enum Goals {
     }
 
     /// Consecutive met-goal days ending on `today` (inclusive). 0 if today is unmet.
+    /// - Precondition: `dailyTotals` must be day-bucketed (one entry per day, as
+    ///   produced by `Aggregation.rollup(_:by: .day, ...)`). Passing week/month
+    ///   buckets yields meaningless streaks.
     public static func currentStreak(dailyTotals: [PeriodTotals], goal: DailyGoal,
                                      today: Date, calendar: Calendar) -> Int {
         let metDays = Set(dailyTotals.filter { isMet(steps: $0.steps, goal: goal) }
