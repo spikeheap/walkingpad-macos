@@ -18,6 +18,7 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var writeChar: CBCharacteristic?
+    private var queuedWrites: [Data] = []
     private var lastRecordContinuation: CheckedContinuation<BeltStatus?, Never>?
     private var pollTask: Task<Void, Never>?
     private var lastStatusAt: Date?
@@ -29,16 +30,33 @@ final class WalkingPadController: NSObject, ObservableObject, BeltStatusStream {
         central = CBCentralManager(delegate: self, queue: .main)
     }
 
+    /// Reliable command write: queued and flushed as the peripheral allows, so a
+    /// control command is never silently dropped (writes-without-response are
+    /// discarded when `canSendWriteWithoutResponse` is false).
     func send(_ command: Command) {
+        queuedWrites.append(Data(command.bytes))
+        flushWrites()
+    }
+
+    private func flushWrites() {
         guard let peripheral, let writeChar else { return }
-        peripheral.writeValue(Data(command.bytes), for: writeChar, type: .withoutResponse)
+        while !queuedWrites.isEmpty, peripheral.canSendWriteWithoutResponse {
+            peripheral.writeValue(
+                queuedWrites.removeFirst(), for: writeChar, type: .withoutResponse)
+        }
     }
 
     func start() { send(.start) }
     func stop() { send(.stop) }
     func setSpeed(kmh: Double) { send(.setSpeed(kmh: kmh)) }
     func setMode(_ mode: BeltMode) { send(.setMode(mode)) }
-    func requestStatus() { send(.requestStatus) }
+
+    /// Best-effort status poll — if the queue is busy, skip it; the next poll covers it.
+    func requestStatus() {
+        guard let peripheral, let writeChar, peripheral.canSendWriteWithoutResponse else { return }
+        peripheral.writeValue(
+            Data(Command.requestStatus.bytes), for: writeChar, type: .withoutResponse)
+    }
 
     func requestLastRecord() async -> BeltStatus? {
         await withCheckedContinuation { continuation in
@@ -130,6 +148,10 @@ extension WalkingPadController: @preconcurrency CBCentralManagerDelegate {
 extension WalkingPadController: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
         peripheral.services?.forEach { peripheral.discoverCharacteristics(nil, for: $0) }
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        flushWrites()
     }
 
     func peripheral(
