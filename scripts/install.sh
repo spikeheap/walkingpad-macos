@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Build a signed Release build and install it to /Applications.
+# Signed with your Personal Team dev cert — runs locally with no Gatekeeper
+# warning (locally built, not quarantined) and supports launch-at-login.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "==> Generating project"
+xcodegen generate
+
+echo "==> Building Release"
+xcodebuild -project WalkingPadTracker.xcodeproj -scheme WalkingPadTracker \
+  -configuration Release -derivedDataPath build/release build
+
+APP="build/release/Build/Products/Release/WalkingPadTracker.app"
+DEST="/Applications/WalkingPadTracker.app"
+
+echo "==> Installing to $DEST"
+# Quit any running instance so the bundle can be replaced cleanly.
+osascript -e 'quit app "WalkingPadTracker"' 2>/dev/null || true
+sleep 1
+rm -rf "$DEST"
+ditto "$APP" "$DEST"
+
+echo "==> Launching"
+open "$DEST"
+echo "Done. WalkingPad Tracker is in your menu bar."
