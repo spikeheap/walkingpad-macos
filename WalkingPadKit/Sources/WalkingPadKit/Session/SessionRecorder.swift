@@ -9,6 +9,21 @@ public struct RecordedSession: Sendable, Equatable {
     public let avgSpeedKmh: Double
     public let maxSpeedKmh: Double
     public let source: SessionSource
+
+    public init(
+        start: Date, end: Date, durationSec: Int, steps: Int,
+        distanceKm: Double, avgSpeedKmh: Double, maxSpeedKmh: Double,
+        source: SessionSource
+    ) {
+        self.start = start
+        self.end = end
+        self.durationSec = durationSec
+        self.steps = steps
+        self.distanceKm = distanceKm
+        self.avgSpeedKmh = avgSpeedKmh
+        self.maxSpeedKmh = maxSpeedKmh
+        self.source = source
+    }
 }
 
 /// Pure state machine. Feed it status snapshots with timestamps; it returns a
