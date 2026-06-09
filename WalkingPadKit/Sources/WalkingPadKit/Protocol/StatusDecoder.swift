@@ -1,8 +1,8 @@
 import Foundation
 
 public enum StatusDecoder {
-    // Each distance count = 10 m (WiLink protocol). Verify against the belt's own
-    // display before release; isolated here so it's a one-line change if wrong.
+    // Each distance count = 10 m (WiLink protocol). Confirmed correct against the
+    // belt's own display on a WalkingPad Pro A1.
     private static let distanceUnitMetres = 10.0
 
     public static func decode(_ bytes: [UInt8]) -> BeltStatus? {

@@ -79,9 +79,8 @@ device. Use CSV/JSON export for backups or analysis elsewhere.
 
 ## Protocol note
 
-The belt's status distance/step scaling constants in `StatusDecoder` are taken from
-the documented WiLink protocol. Confirm them against the belt's own display on first
-use; they are isolated to single constants so a correction is a one-line change.
+The belt's status scaling constants in `StatusDecoder` (speed, distance, time, steps)
+have been confirmed correct against the belt's own display on a WalkingPad Pro A1.
 
 **Backfill needs hardware bring-up.** `StatusDecoder` currently decodes only the live
 status frame (`0xF8 0xA2 …`). The belt's *last-run record* response (sent for the

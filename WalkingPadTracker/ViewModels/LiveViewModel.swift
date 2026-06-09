@@ -87,7 +87,15 @@ final class LiveViewModel: NSObject, ObservableObject {
         }
     }
 
-    func start() { controller.start() }
+    func start() {
+        // The belt won't start straight from standby — switch to manual mode first,
+        // then start a moment later so it has time to wake.
+        controller.setMode(.manual)
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            self?.controller.start()
+        }
+    }
 
     func stop() {
         controller.stop()
