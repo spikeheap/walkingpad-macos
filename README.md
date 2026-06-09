@@ -58,8 +58,29 @@ xcodebuild -project WalkingPadTracker.xcodeproj -scheme WalkingPadTracker \
 ```
 
 To run the app and use **launch-at-login**, sign it with your own Apple development
-team (Xcode → target → Signing & Capabilities). Building for compile-checks needs no
-signing (`CODE_SIGNING_ALLOWED=NO`).
+team (set `DEVELOPMENT_TEAM` in `project.yml`, or Xcode → target → Signing &
+Capabilities). Building for compile-checks needs no signing (`CODE_SIGNING_ALLOWED=NO`).
+
+## Install as an app
+
+To run it standalone (not from Xcode), build a signed Release build into
+`/Applications`:
+
+```sh
+scripts/install.sh
+```
+
+This generates the project, builds Release, replaces any running copy, installs to
+`/Applications/WalkingPadTracker.app`, and launches it. Re-run it to update.
+
+- **No Gatekeeper warning** — a locally-built app isn't quarantined, so it just opens.
+- It's **menu-bar only** (no Dock icon); grant **Bluetooth** access on first launch,
+  then enable **Launch at login** in Settings → System.
+- Signed with your free **Personal Team** dev certificate — fine for your own Mac, with
+  no provisioning-profile expiry. If macOS ever refuses to launch it after a future
+  certificate rotation, just re-run `scripts/install.sh` to re-sign. Sharing the app to
+  *other* Macs without warnings would need the paid Apple Developer Program (notarised
+  Developer ID) — not required for personal use.
 
 ## Tests & linting
 
