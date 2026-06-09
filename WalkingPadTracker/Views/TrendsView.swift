@@ -8,8 +8,11 @@ struct TrendsView: View {
 
     private var buckets: [PeriodTotals] {
         let all = store.totals(by: period)
-        let limit = period == .day ? 30 : 12  // keep the most recent window readable
-        return Array(all.suffix(limit))
+        switch period {
+        case .day: return Array(all.suffix(30))
+        case .week: return Array(all.suffix(12))
+        case .month: return all  // all-time; the domain enforces a 1-year minimum
+        }
     }
 
     var body: some View {
@@ -58,9 +61,12 @@ struct TrendsView: View {
             let end = cal.date(byAdding: .weekOfYear, value: 1, to: start) ?? now
             return (cal.date(byAdding: .weekOfYear, value: -11, to: start) ?? now)...end
         case .month:
-            let start = cal.dateInterval(of: .month, for: now)?.start ?? now
-            let end = cal.date(byAdding: .month, value: 1, to: start) ?? now
-            return (cal.date(byAdding: .month, value: -11, to: start) ?? now)...end
+            let thisMonth = cal.dateInterval(of: .month, for: now)?.start ?? now
+            let end = cal.date(byAdding: .month, value: 1, to: thisMonth) ?? now
+            // 1-year minimum, expanding to the earliest data once history exceeds a year.
+            let oneYearAgo = cal.date(byAdding: .month, value: -11, to: thisMonth) ?? now
+            let earliest = buckets.first?.bucketStart ?? oneYearAgo
+            return min(oneYearAgo, earliest)...end
         }
     }
 }
