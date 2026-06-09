@@ -28,6 +28,7 @@ struct TrendsView: View {
                     y: .value("Steps", bucket.steps))
             }
             .chartXScale(domain: xDomain)
+            .chartYAxis { AxisMarks(position: .leading) }
             .frame(minHeight: 280)
         }
         .padding()
@@ -41,23 +42,25 @@ struct TrendsView: View {
         }
     }
 
-    // A fixed recent window so a single day's data shows as one correctly-sized bar
-    // (not one giant bar filling the plot), and the periods read differently as data
-    // accumulates: last 30 days / 12 weeks / 12 months.
+    // A fixed recent window aligned to whole buckets, ending at the END of the
+    // current bucket so the latest bar fits inside the plot (rather than spilling
+    // a full unit past the right edge): last 30 days / 12 weeks / 12 months.
     private var xDomain: ClosedRange<Date> {
         let cal = Calendar.current
         let now = Date()
         switch period {
         case .day:
-            let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now
-            let start = cal.date(byAdding: .day, value: -30, to: end) ?? now
-            return start...end
+            let start = cal.startOfDay(for: now)
+            let end = cal.date(byAdding: .day, value: 1, to: start) ?? now
+            return (cal.date(byAdding: .day, value: -29, to: start) ?? now)...end
         case .week:
-            let start = cal.date(byAdding: .weekOfYear, value: -12, to: now) ?? now
-            return start...now
+            let start = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+            let end = cal.date(byAdding: .weekOfYear, value: 1, to: start) ?? now
+            return (cal.date(byAdding: .weekOfYear, value: -11, to: start) ?? now)...end
         case .month:
-            let start = cal.date(byAdding: .month, value: -12, to: now) ?? now
-            return start...now
+            let start = cal.dateInterval(of: .month, for: now)?.start ?? now
+            let end = cal.date(byAdding: .month, value: 1, to: start) ?? now
+            return (cal.date(byAdding: .month, value: -11, to: start) ?? now)...end
         }
     }
 }
