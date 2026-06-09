@@ -8,6 +8,12 @@ struct WalkingPadTrackerApp: App {
     private let store: SessionStore
 
     init() {
+        // Register factory defaults so notifications and the goal threshold are
+        // active on first launch, before the user ever opens Settings.
+        UserDefaults.standard.register(defaults: [
+            "notificationsEnabled": true,
+            "dailyGoalSteps": 8000,
+        ])
         let store = SessionStore()
         self.store = store
         _live = StateObject(

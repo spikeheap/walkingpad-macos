@@ -80,6 +80,12 @@ The belt's status distance/step scaling constants in `StatusDecoder` are taken f
 the documented WiLink protocol. Confirm them against the belt's own display on first
 use; they are isolated to single constants so a correction is a one-line change.
 
+**Backfill needs hardware bring-up.** `StatusDecoder` currently decodes only the live
+status frame (`0xF8 0xA2 …`). The belt's *last-run record* response (sent for the
+backfill-on-connect path) is a different frame type and is not decoded yet — until it
+is, backfill is a no-op. Capture a real last-record frame from the belt and add its
+decoder before relying on backfill.
+
 ## Future development
 
 - **iCloud sync** — SwiftData + CloudKit would give cross-device history and

@@ -24,7 +24,11 @@ final class SessionStore {
                 steps: session.steps, distanceKm: session.distanceKm,
                 avgSpeedKmh: session.avgSpeedKmh, maxSpeedKmh: session.maxSpeedKmh,
                 source: session.source))
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            NSLog("Failed to save WalkingSession: \(error)")
+        }
     }
 
     func allSessions() -> [WalkingSession] {
