@@ -10,6 +10,9 @@ final class LiveViewModel: NSObject, ObservableObject {
     /// The in-progress session's running totals (nil when no session is active).
     /// Used so the UI keeps showing the walk after the belt zeroes on stop.
     @Published var pending: ActiveTotals?
+    /// Today's total steps (saved + in-progress), recomputed on a clock so it resets
+    /// at midnight even with no belt activity.
+    @Published var todaySteps: Int = 0
 
     let controller: WalkingPadController
     private let store: SessionStore
@@ -17,6 +20,8 @@ final class LiveViewModel: NSObject, ObservableObject {
     private var pumpTask: Task<Void, Never>?
     private var idleTickTask: Task<Void, Never>?
     private var explicitStopTask: Task<Void, Never>?
+    private var clockTask: Task<Void, Never>?
+    private var savedTodaySteps = 0
 
     // Reminder state machine
     private var sittingSince: Date?
@@ -27,12 +32,56 @@ final class LiveViewModel: NSObject, ObservableObject {
         self.controller = controller
         self.store = store
         super.init()
+        refreshSavedToday()
         pump()
         startIdleTicker()
+        startClock()
         // Flush any pending session if the app is quit (menu Quit, ⌘Q, etc.).
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleTerminate),
             name: NSApplication.willTerminateNotification, object: nil)
+        // Restart the "time to walk" clock when the user returns to the Mac.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(handlePresence),
+            name: NSWorkspace.didWakeNotification, object: nil)
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(handlePresence),
+            name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
+    }
+
+    /// Re-read today's saved steps from the store (a SwiftData fetch) and recompute
+    /// the published total. Called on save and on the clock (for the midnight reset).
+    private func refreshSavedToday() {
+        savedTodaySteps =
+            store.totals(by: .day)
+            .last(where: { Calendar.current.isDateInToday($0.bucketStart) })?.steps ?? 0
+        recomputeToday()
+    }
+
+    /// Cheap recompute (no fetch) from the cached saved steps plus the in-progress
+    /// session — call whenever `pending` changes.
+    private func recomputeToday() {
+        let pendingToday =
+            pending.map { Calendar.current.isDateInToday($0.start) ? $0.steps : 0 } ?? 0
+        let value = savedTodaySteps + pendingToday
+        if todaySteps != value { todaySteps = value }
+    }
+
+    private func startClock() {
+        clockTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self?.refreshSavedToday()  // recompute (catches the midnight reset)
+            }
+        }
+    }
+
+    @objc private func handlePresence() {
+        // Login / wake / unlock: restart the sit clock from now so time away isn't
+        // counted as sitting and we don't nag the instant the user sits down.
+        guard !(latest?.isMoving ?? false) else { return }
+        sittingSince = Date()
+        sittingNotified = false
     }
 
     private func pump() {
@@ -49,6 +98,7 @@ final class LiveViewModel: NSObject, ObservableObject {
                 if let done = self.recorder.ingest(status, at: Date()) { self.record(done) }
                 let active = self.recorder.activeTotals
                 if self.pending != active { self.pending = active }
+                self.recomputeToday()
                 self.updateReminders(
                     isMoving: status.isMoving,
                     walkingDurationSec: self.recorder.activeTotals?.durationSec ?? 0)
@@ -66,6 +116,7 @@ final class LiveViewModel: NSObject, ObservableObject {
                 if let done = self.recorder.ingest(last, at: Date()) { self.record(done) }
                 let active = self.recorder.activeTotals
                 if self.pending != active { self.pending = active }
+                self.recomputeToday()
                 self.updateReminders(isMoving: false, walkingDurationSec: 0)
             }
         }
@@ -115,12 +166,14 @@ final class LiveViewModel: NSObject, ObservableObject {
             NotificationService.notify(title: "Daily goal reached", body: "\(goal) steps today.")
         }
         MaintenanceTracker.notifyIfDue(store: store)
+        refreshSavedToday()
     }
 
     /// Finalise any in-progress session immediately, bypassing the idle timeout.
     func flush() {
         if let done = recorder.flush() { record(done) }
         pending = recorder.activeTotals
+        recomputeToday()
     }
 
     @objc private func handleTerminate() { flush() }
@@ -132,6 +185,7 @@ final class LiveViewModel: NSObject, ObservableObject {
         if let session = SessionRecorder.backfillSession(from: record, recent: recent, now: now) {
             store.insert(session)
             pending = recorder.activeTotals
+            refreshSavedToday()
         }
     }
 

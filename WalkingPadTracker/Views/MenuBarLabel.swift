@@ -31,18 +31,7 @@ struct MenuBarLabel: View {
             }
     }
 
-    private var pendingTodaySteps: Int {
-        guard let pending = live.pending, Calendar.current.isDateInToday(pending.start) else {
-            return 0
-        }
-        return pending.steps
-    }
-    private var todaySteps: Int {
-        let saved =
-            store.totals(by: .day)
-            .last(where: { Calendar.current.isDateInToday($0.bucketStart) })?.steps ?? 0
-        return saved + pendingTodaySteps
-    }
+    private var todaySteps: Int { live.todaySteps }
     private var progress: Double { min(1, Double(todaySteps) / Double(max(goalSteps, 1))) }
 
     /// Re-rasterise only when something visible changes — the ring to ~1% of goal,

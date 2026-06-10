@@ -9,28 +9,11 @@ struct MenuBarContent: View {
     @AppStorage("sitReminderEnabled") private var sitReminderEnabled = false
     @AppStorage("walkReminderEnabled") private var walkReminderEnabled = false
 
-    // Prefer the in-progress session totals so the display survives the belt
-    // zeroing its live counters on stop; fall back to the raw belt status.
-    private var displaySteps: Int { live.pending?.steps ?? live.latest?.steps ?? 0 }
-    private var displayDistanceKm: Double {
-        live.pending?.distanceKm ?? live.latest?.distanceKm ?? 0
-    }
-    private var displayDurationSec: Int {
-        live.pending?.durationSec ?? Int(live.latest?.elapsed ?? 0)
-    }
-
-    private var pendingTodaySteps: Int {
-        guard let pending = live.pending, Calendar.current.isDateInToday(pending.start) else {
-            return 0
-        }
-        return pending.steps
-    }
-    private var todaySteps: Int {
-        let saved =
-            store.totals(by: .day)
-            .last(where: { Calendar.current.isDateInToday($0.bucketStart) })?.steps ?? 0
-        return saved + pendingTodaySteps
-    }
+    // The current walk's totals (the in-progress session), or zero when idle — not
+    // the raw belt status, which can hold a stale total after the belt is powered off.
+    private var displaySteps: Int { live.pending?.steps ?? 0 }
+    private var displayDistanceKm: Double { live.pending?.distanceKm ?? 0 }
+    private var displayDurationSec: Int { live.pending?.durationSec ?? 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -42,7 +25,7 @@ struct MenuBarContent: View {
             }
             Text("\(displaySteps) steps").font(.title2).bold().monospacedDigit()
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            Text("Today: \(todaySteps) steps").font(.caption)
+            Text("Today: \(live.todaySteps) steps").font(.caption)
             HStack {
                 Button("Start") { live.start() }
                 Button("Stop") { live.stop() }
