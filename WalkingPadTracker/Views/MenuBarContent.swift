@@ -4,7 +4,6 @@ import WalkingPadKit
 
 struct MenuBarContent: View {
     @ObservedObject var live: LiveViewModel
-    let store: SessionStore
     @Environment(\.openWindow) private var openWindow
     @AppStorage("sitReminderEnabled") private var sitReminderEnabled = false
     @AppStorage("walkReminderEnabled") private var walkReminderEnabled = false

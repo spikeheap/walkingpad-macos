@@ -38,9 +38,9 @@ struct WalkingPadTrackerApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContent(live: live, store: store)
+            MenuBarContent(live: live)
         } label: {
-            MenuBarLabel(live: live, store: store, coordinator: coordinator)
+            MenuBarLabel(live: live, coordinator: coordinator)
         }
         .menuBarExtraStyle(.window)
         .onChange(of: live.isConnected) { _, connected in

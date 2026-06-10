@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import WalkingPadKit
 
 /// The view shown in the macOS menu bar. Optionally a goal-progress ring and/or a
 /// fixed-width step count, each toggled in Settings. The whole label opens the menu
@@ -13,7 +12,6 @@ import WalkingPadKit
 /// thread against the render server.
 struct MenuBarLabel: View {
     @ObservedObject var live: LiveViewModel
-    let store: SessionStore
     @ObservedObject var coordinator: AppCoordinator
     @AppStorage("menuBarShowRing") private var showRing = true
     @AppStorage("menuBarShowSteps") private var showSteps = false
