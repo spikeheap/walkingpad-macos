@@ -20,8 +20,12 @@ final class LiveViewModel: NSObject, ObservableObject {
     private var pumpTask: Task<Void, Never>?
     private var idleTickTask: Task<Void, Never>?
     private var explicitStopTask: Task<Void, Never>?
+    private var startTask: Task<Void, Never>?
     private var clockTask: Task<Void, Never>?
     private var savedTodaySteps = 0
+    /// The direction of the last explicit start/stop and when it was issued. `latest`
+    /// lags the belt by a poll, so `toggle()` trusts this within a short window.
+    private var lastToggleIntent: (running: Bool, at: Date)?
 
     // Reminder state machine
     private var sittingSince: Date?
@@ -191,20 +195,42 @@ final class LiveViewModel: NSObject, ObservableObject {
 
     /// Start if the belt is stopped, stop if it's running (single toggle shortcut).
     func toggle() {
-        if latest?.isMoving == true { stop() } else { start() }
+        // `latest` lags the belt by up to a poll, so just after a command it still
+        // reports the old direction: the post-stop deceleration ramp reads as moving,
+        // and a pending start still reads as stopped. Within a short window after an
+        // explicit command, trust that command's intent; otherwise use the live sample.
+        let running: Bool
+        if let intent = lastToggleIntent, Date().timeIntervalSince(intent.at) < 5 {
+            running = intent.running
+        } else {
+            running = latest?.isMoving == true
+        }
+        if running { stop() } else { start() }
     }
 
     func start() {
-        // The belt won't start straight from standby — switch to manual mode first,
-        // then start a moment later so it has time to wake.
-        controller.setMode(.manual)
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(300))
-            self?.controller.start()
+        lastToggleIntent = (true, Date())
+        // The belt won't start from standby until it's in manual mode, and control
+        // frames are written without response — so the first command after an idle
+        // link can be lost over the air (no beep, belt doesn't move). Resend the wake
+        // + start until the belt actually reports moving, rather than betting on a
+        // single delivery landing.
+        startTask?.cancel()
+        startTask = Task { [weak self] in
+            for _ in 0..<5 {
+                guard let self, !Task.isCancelled, self.latest?.isMoving != true else { return }
+                self.controller.setMode(.manual)
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled, self.latest?.isMoving != true else { return }
+                self.controller.start()
+                try? await Task.sleep(for: .milliseconds(1200))
+            }
         }
     }
 
     func stop() {
+        lastToggleIntent = (false, Date())
+        startTask?.cancel()  // abandon any in-flight start retries
         controller.stop()
         // An explicit stop is a definite end: finalise after a short grace, unless
         // the belt starts moving again first (pump cancels this task on movement).
