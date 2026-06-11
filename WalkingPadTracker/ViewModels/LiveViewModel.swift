@@ -184,9 +184,10 @@ final class LiveViewModel: NSObject, ObservableObject {
 
     func backfillOnConnect() async {
         guard let record = await controller.requestLastRecord() else { return }
-        let recent = store.mostRecent()
         let now = Date()
-        if let session = SessionRecorder.backfillSession(from: record, recent: recent, now: now) {
+        if let session = SessionRecorder.backfillSession(
+            from: record, existing: store.recentSessions(), now: now)
+        {
             store.insert(session)
             pending = recorder.activeTotals
             refreshSavedToday()

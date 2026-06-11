@@ -48,12 +48,15 @@ final class SessionStore {
         return (try? context.fetch(descriptor)) ?? []
     }
 
-    func mostRecent() -> RecordedSession? {
-        guard let m = allSessions().first else { return nil }
-        return RecordedSession(
-            start: m.start, end: m.end, durationSec: m.durationSec, steps: m.steps,
-            distanceKm: m.distanceKm, avgSpeedKmh: m.avgSpeedKmh, maxSpeedKmh: m.maxSpeedKmh,
-            source: m.source)
+    /// The most recent sessions (newest first), capped so backfill dedup can scan recent
+    /// history cheaply without loading the whole store.
+    func recentSessions(limit: Int = 100) -> [RecordedSession] {
+        allSessions().prefix(limit).map {
+            RecordedSession(
+                start: $0.start, end: $0.end, durationSec: $0.durationSec, steps: $0.steps,
+                distanceKm: $0.distanceKm, avgSpeedKmh: $0.avgSpeedKmh,
+                maxSpeedKmh: $0.maxSpeedKmh, source: $0.source)
+        }
     }
 
     func totals(by period: Period, calendar: Calendar = .current) -> [PeriodTotals] {

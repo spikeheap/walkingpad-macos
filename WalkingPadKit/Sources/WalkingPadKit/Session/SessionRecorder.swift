@@ -134,14 +134,22 @@ public struct SessionRecorder {
 
 extension SessionRecorder {
     /// Builds a backfilled session from the belt's stored last-run record, unless it's
-    /// empty or already represented by `recent` (matched on steps).
+    /// empty or already represented in `existing` (matched on steps + distance).
+    ///
+    /// The belt re-reports the *same* last-run record on every reconnect, so the check
+    /// must compare against all known sessions — not just the most recent. Checking only
+    /// the latest session let a belt whose last run wasn't the newest stored session
+    /// duplicate that run on every connect.
     public static func backfillSession(
         from record: BeltStatus,
-        recent: RecordedSession?,
+        existing: [RecordedSession],
         now: Date
     ) -> RecordedSession? {
         guard record.steps > 0 else { return nil }
-        if let recent, recent.steps == record.steps { return nil }
+        let alreadyRecorded = existing.contains {
+            $0.steps == record.steps && abs($0.distanceKm - record.distanceKm) < 0.005
+        }
+        if alreadyRecorded { return nil }
 
         let duration = max(1, Int(record.elapsed))
         let end = now

@@ -67,21 +67,42 @@ final class SessionRecorderTests: XCTestCase {
         XCTAssertFalse(done?.avgSpeedKmh.isNaN ?? true)
     }
 
-    func testBackfillSkippedWhenTotalsMatchRecent() {
-        let recent = RecordedSession(
-            start: at(0), end: at(600), durationSec: 600, steps: 800,
-            distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
+    private func session(steps: Int, km: Double, source: SessionSource = .live) -> RecordedSession {
+        RecordedSession(
+            start: at(0), end: at(600), durationSec: 600, steps: steps,
+            distanceKm: km, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: source)
+    }
+
+    func testBackfillSkippedWhenTotalsMatchExisting() {
         let lastRecord = status(speed: 0, steps: 800, km: 0.6, elapsed: 600)
         XCTAssertNil(
-            SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700)))
+            SessionRecorder.backfillSession(
+                from: lastRecord, existing: [session(steps: 800, km: 0.6)], now: at(700)))
+    }
+
+    func testBackfillSkippedWhenAnExistingNonLatestSessionMatches() {
+        // Regression: the belt re-reports an older run, which is NOT the most recent
+        // stored session. The old single-session check missed it and duplicated the run
+        // on every reconnect. The match here is the second element, not the first.
+        let lastRecord = status(speed: 0, steps: 800, km: 0.6, elapsed: 600)
+        let existing = [session(steps: 120, km: 0.08), session(steps: 800, km: 0.6)]
+        XCTAssertNil(
+            SessionRecorder.backfillSession(from: lastRecord, existing: existing, now: at(700)))
+    }
+
+    func testBackfillSkippedWhenAlreadyBackfilled() {
+        // Once a run is backfilled, the same belt record on the next connect must not
+        // duplicate it — a prior `.backfill` row counts as already represented.
+        let lastRecord = status(speed: 0, steps: 800, km: 0.6, elapsed: 600)
+        let existing = [session(steps: 800, km: 0.6, source: .backfill)]
+        XCTAssertNil(
+            SessionRecorder.backfillSession(from: lastRecord, existing: existing, now: at(700)))
     }
 
     func testBackfillCreatedWhenTotalsDiffer() {
-        let recent = RecordedSession(
-            start: at(0), end: at(600), durationSec: 600, steps: 800,
-            distanceKm: 0.6, avgSpeedKmh: 3.6, maxSpeedKmh: 4, source: .live)
         let lastRecord = status(speed: 0, steps: 1500, km: 1.2, elapsed: 900)
-        let s = SessionRecorder.backfillSession(from: lastRecord, recent: recent, now: at(700))
+        let s = SessionRecorder.backfillSession(
+            from: lastRecord, existing: [session(steps: 800, km: 0.6)], now: at(700))
         XCTAssertEqual(s?.steps, 1500)
         XCTAssertEqual(s?.source, .backfill)
         XCTAssertEqual(s?.durationSec, 900)
@@ -90,13 +111,13 @@ final class SessionRecorderTests: XCTestCase {
 
     func testBackfillCreatedWhenNoHistory() {
         let lastRecord = status(speed: 0, steps: 1500, km: 1.2, elapsed: 900)
-        let s = SessionRecorder.backfillSession(from: lastRecord, recent: nil, now: at(700))
+        let s = SessionRecorder.backfillSession(from: lastRecord, existing: [], now: at(700))
         XCTAssertEqual(s?.steps, 1500)
     }
 
     func testBackfillSkippedForEmptyRecord() {
         let lastRecord = status(speed: 0, steps: 0, km: 0, elapsed: 0)
-        XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, recent: nil, now: at(700)))
+        XCTAssertNil(SessionRecorder.backfillSession(from: lastRecord, existing: [], now: at(700)))
     }
 
     func testActiveTotalsReflectsRunningSession() {
