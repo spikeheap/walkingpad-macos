@@ -13,6 +13,9 @@ final class LiveViewModel: NSObject, ObservableObject {
     /// Today's total steps (saved + in-progress), recomputed on a clock so it resets
     /// at midnight even with no belt activity.
     @Published var todaySteps: Int = 0
+    /// Belt service status, refreshed on the clock and after each saved session so
+    /// a due service shows in the menu bar.
+    @Published var maintenance: MaintenanceStatus?
 
     let controller: WalkingPadController
     private let store: SessionStore
@@ -37,6 +40,7 @@ final class LiveViewModel: NSObject, ObservableObject {
         self.store = store
         super.init()
         refreshSavedToday()
+        refreshMaintenance()
         pump()
         startIdleTicker()
         startClock()
@@ -76,6 +80,7 @@ final class LiveViewModel: NSObject, ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 self?.refreshSavedToday()  // recompute (catches the midnight reset)
+                self?.refreshMaintenance()  // picks up service-interval changes in Settings
             }
         }
     }
@@ -171,6 +176,17 @@ final class LiveViewModel: NSObject, ObservableObject {
         }
         MaintenanceTracker.notifyIfDue(store: store)
         refreshSavedToday()
+        refreshMaintenance()
+    }
+
+    private func refreshMaintenance() {
+        let value = MaintenanceTracker.status(store: store)
+        if maintenance != value { maintenance = value }
+    }
+
+    func markServiced() {
+        MaintenanceTracker.markServiced()
+        refreshMaintenance()
     }
 
     /// Finalise any in-progress session immediately, bypassing the idle timeout.

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WalkingPadKit
 
 /// The view shown in the macOS menu bar. Optionally a goal-progress ring and/or a
 /// fixed-width step count, each toggled in Settings. The whole label opens the menu
@@ -30,6 +31,7 @@ struct MenuBarLabel: View {
     }
 
     private var todaySteps: Int { live.todaySteps }
+    private var serviceDue: Bool { live.maintenance?.isDue == true }
     private var progress: Double { min(1, Double(todaySteps) / Double(max(goalSteps, 1))) }
 
     /// Re-rasterise only when something visible changes — the ring to ~1% of goal,
@@ -37,7 +39,7 @@ struct MenuBarLabel: View {
     private var renderKey: String {
         let stepsKey = showSteps ? todaySteps : 0
         let progressKey = showRing ? Int(progress * 100) : 0
-        return "\(showRing)-\(showSteps)-\(stepsKey)-\(progressKey)"
+        return "\(showRing)-\(showSteps)-\(stepsKey)-\(progressKey)-\(serviceDue)"
     }
 
     private func renderedImage() -> NSImage {
@@ -63,6 +65,11 @@ struct MenuBarLabel: View {
             if showRing { ring }
             if showSteps { stepsBadge }
             if !showRing && !showSteps { Image(systemName: "figure.walk") }
+            if serviceDue {
+                Image(systemName: "wrench.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.black)
+            }
         }
         .frame(height: 18)
         .padding(.horizontal, 1)

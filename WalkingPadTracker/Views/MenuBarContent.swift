@@ -25,6 +25,9 @@ struct MenuBarContent: View {
             Text("\(displaySteps) steps").font(.title2).bold().monospacedDigit()
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
             Text("Today: \(live.todaySteps) steps").font(.caption)
+            if let maintenance = live.maintenance, maintenance.isDue {
+                serviceDueRow(maintenance)
+            }
             HStack {
                 Button("Start") { live.start() }
                 Button("Stop") { live.stop() }
@@ -44,6 +47,17 @@ struct MenuBarContent: View {
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
         .padding(12).frame(width: 240)
+    }
+
+    private func serviceDueRow(_ maintenance: MaintenanceStatus) -> some View {
+        let hours = maintenance.usedHours.formatted(.number.precision(.fractionLength(1)))
+        return VStack(alignment: .leading, spacing: 4) {
+            Label("Belt due for lubrication", systemImage: "wrench.fill")
+                .foregroundStyle(.orange)
+            Text("\(hours) h · \(maintenance.daysSinceService) days since service")
+                .font(.caption).foregroundStyle(.secondary)
+            Button("Mark as serviced") { live.markServiced() }
+        }
     }
 
     private var subtitle: String {
