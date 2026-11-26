@@ -213,20 +213,40 @@ final class LiveViewModel: NSObject, ObservableObject {
         lastToggleIntent = (true, Date())
         // The belt won't start from standby until it's in manual mode, and control
         // frames are written without response — so the first command after an idle
-        // link can be lost over the air (no beep, belt doesn't move). Resend the wake
-        // + start until the belt actually reports moving, rather than betting on a
-        // single delivery landing.
+        // link can be lost over the air (no beep, belt doesn't move). Resend only
+        // while the belt is still in standby: once it's counting down (0 km/h) or
+        // running, another start is heard as a second start or even a stop.
         startTask?.cancel()
+        let baseline = latest?.state
         startTask = Task { [weak self] in
-            for _ in 0..<5 {
-                guard let self, !Task.isCancelled, self.latest?.isMoving != true else { return }
-                self.controller.setMode(.manual)
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled, self.latest?.isMoving != true else { return }
+            for _ in 0..<4 {
+                guard let self, !Task.isCancelled, !self.startAcknowledged(since: baseline)
+                else { return }
+                if self.latest?.mode != .manual {
+                    self.controller.setMode(.manual)
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled, !self.startAcknowledged(since: baseline) else {
+                        return
+                    }
+                }
                 self.controller.start()
-                try? await Task.sleep(for: .milliseconds(1200))
+                // Idle polling is slow (2 s), so ask for a fresh status before
+                // deciding whether the start landed.
+                try? await Task.sleep(for: .milliseconds(2000))
+                self.controller.requestStatus()
+                try? await Task.sleep(for: .milliseconds(500))
             }
         }
+    }
+
+    /// The belt has taken the start: it reports a known starting/running state, or
+    /// has left its pre-start state for anything but standby (state codes vary by
+    /// firmware, e.g. some report the countdown as an unrecognised value).
+    private func startAcknowledged(since baseline: BeltState?) -> Bool {
+        guard let latest else { return false }
+        if latest.isStartAcknowledged { return true }
+        guard let baseline else { return false }
+        return latest.state != baseline && latest.state != .standby
     }
 
     func stop() {

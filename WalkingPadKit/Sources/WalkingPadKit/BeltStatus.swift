@@ -33,4 +33,14 @@ public struct BeltStatus: Sendable, Equatable {
     }
 
     public var isMoving: Bool { speedKmh > 0 }
+
+    /// True once the belt has accepted a start: counting down (still 0 km/h),
+    /// running, or moving. Sending another start after this risks a double start
+    /// or the belt treating it as a stop.
+    public var isStartAcknowledged: Bool {
+        switch state {
+        case .starting, .running: true
+        default: isMoving
+        }
+    }
 }
