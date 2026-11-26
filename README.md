@@ -64,14 +64,16 @@ Capabilities). Building for compile-checks needs no signing (`CODE_SIGNING_ALLOW
 ## Install as an app
 
 To run it standalone (not from Xcode), build a signed Release build into
-`/Applications`:
+`~/Applications` (works from a standard, non-admin account):
 
 ```sh
 scripts/install.sh
 ```
 
 This generates the project, builds Release, replaces any running copy, installs to
-`/Applications/WalkingPadTracker.app`, and launches it. Re-run it to update.
+`~/Applications/WalkingPad Tracker.app`, and launches it. Re-run it to update. To
+install for all users instead, run it from an admin account with
+`INSTALL_DIR=/Applications scripts/install.sh`.
 
 - **No Gatekeeper warning** — a locally-built app isn't quarantined, so it just opens.
 - It's **menu-bar only** (no Dock icon); grant **Bluetooth** access on first launch,
